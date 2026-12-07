@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  countPurgedImagesByUploadId,
   getPairKey,
   groupByDate,
   groupBySlot,
@@ -170,6 +171,20 @@ describe("groupSignedUrlsByUploadId", () => {
     );
 
     expect(grouped.has(30)).toBe(false);
+  });
+});
+
+describe("countPurgedImagesByUploadId", () => {
+  it("공연이 끝나 지운 원본 수를 업로드별로 센다", () => {
+    const counts = countPurgedImagesByUploadId([
+      { upload_id: 10, purged_at: "2026-12-07T00:00:00Z" },
+      { upload_id: 10, purged_at: "2026-12-07T00:00:00Z" },
+      { upload_id: 10, purged_at: null },
+      { upload_id: 20, purged_at: null },
+    ]);
+
+    expect(counts.get(10)).toBe(2);
+    expect(counts.has(20)).toBe(false);
   });
 });
 

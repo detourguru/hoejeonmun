@@ -27,6 +27,7 @@ const event = (
   reported: false,
   bookmarked: false,
   imageUrl: null,
+  purgedImage: false,
   isMine: false,
   canDelete: false,
   ...overrides,

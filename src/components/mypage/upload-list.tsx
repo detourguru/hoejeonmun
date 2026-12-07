@@ -54,7 +54,10 @@ export const UploadList = ({ uploads }: { uploads: MyUpload[] }) => {
               </div>
             </div>
 
-            <OriginalImages images={upload.images} />
+            <OriginalImages
+              images={upload.images}
+              purgedCount={upload.purgedImageCount}
+            />
           </div>
         </li>
       ))}

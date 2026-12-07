@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 
 import sharp from "sharp";
 
+import { getToday, toInputDate, toIsoDate } from "@/lib/date";
+import { isEndedPeriod } from "@/lib/show-state";
 import { type AdminClient, createAdminClient } from "@/lib/supabase/admin";
 import {
   chunk,
@@ -35,6 +37,13 @@ const STEP_TIMEOUT_MS = 5_000;
 const STALE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_CLEANUP_BATCH = 100;
 const USER_SHOW_THUMBNAIL_BUDGET_MS = 30_000;
+
+// 검색할 때 만드는 종료 공연 썸네일은 하루만 두고 크론이 지운다
+const SEARCH_THUMBNAIL_TTL_MS = 24 * 60 * 60 * 1000;
+// 검색 한 번에 포스터를 받아 변환하는 시간이 길어지지 않게 몇 장만 만든다
+const SEARCH_THUMBNAIL_LIMIT = 6;
+const SEARCH_THUMBNAIL_BUDGET_MS = 4_000;
+const SEARCH_THUMBNAIL_CONCURRENCY = 3;
 
 const timeLeft = (deadline: number, max: number) =>
   Math.max(0, Math.min(max, deadline - Date.now()));
@@ -95,21 +104,25 @@ export async function getPosterThumbnailTargets(
 
   const [shows, { data: userShows, error }] = await Promise.all([
     getShows(),
-    admin.from("user_shows").select("id, poster_path"),
+    admin.from("user_shows").select("id, poster_path, period_end"),
   ]);
 
   if (error) throw error;
 
+  const today = toInputDate(getToday());
   const storage = admin.storage.from(USER_SHOW_POSTER_BUCKET);
 
+  // 목록에 끝난 공연이 섞이면 크론이 지운 썸네일을 다시 만들게 된다
   return [
-    ...shows.map(({ mt20id, poster }) => ({ showId: mt20id, poster })),
-    ...(userShows as { id: string; poster_path: string }[]).map(
-      ({ id, poster_path }) => ({
+    ...shows
+      .filter(({ prfstate }) => prfstate !== "공연완료")
+      .map(({ mt20id, poster }) => ({ showId: mt20id, poster })),
+    ...(userShows as { id: string; poster_path: string; period_end: string }[])
+      .filter(({ period_end }) => !isEndedPeriod(period_end, today))
+      .map(({ id, poster_path }) => ({
         showId: id,
         poster: storage.getPublicUrl(poster_path).data.publicUrl,
-      }),
-    ),
+      })),
   ];
 }
 
@@ -231,6 +244,8 @@ export type GenerateOptions = {
   deadline?: number;
   concurrency?: number;
   dryRun?: boolean;
+  // 종료 공연처럼 잠깐만 보여 줄 썸네일. 지나면 크론이 지운다
+  expiresAt?: Date;
 };
 
 export async function createThumbnail(
@@ -306,6 +321,7 @@ export async function generatePosterThumbnails(
     deadline = Infinity,
     concurrency = 4,
     dryRun = false,
+    expiresAt,
   }: GenerateOptions = {},
 ): Promise<PosterThumbnailResult> {
   const unique = new Map<string, string>();
@@ -404,6 +420,7 @@ export async function generatePosterThumbnails(
           bytes: thumbnail.length,
           source_bytes: source.length,
           created_at: new Date().toISOString(),
+          expires_at: expiresAt ? expiresAt.toISOString() : null,
         }),
         "썸네일 기록",
       );
@@ -491,4 +508,90 @@ export async function generatePosterThumbnails(
   result.remaining = pending.length - cursor;
 
   return result;
+}
+
+export type SearchThumbnailDeps = {
+  loadRows: typeof getThumbnailRows;
+  generate: typeof generatePosterThumbnails;
+};
+
+// 끝난 공연은 썸네일을 계속 두지 않는다. 검색할 때 필요한 것만 만들고 하루 뒤 크론이 지운다
+export async function withSearchPosterThumbnails<
+  T extends { mt20id: string; poster: string; prfpdto: string },
+>(
+  shows: T[],
+  {
+    deadline = Date.now() + SEARCH_THUMBNAIL_BUDGET_MS,
+    now = new Date(),
+    deps = { loadRows: getThumbnailRows, generate: generatePosterThumbnails },
+  }: {
+    deadline?: number;
+    now?: Date;
+    deps?: SearchThumbnailDeps;
+  } = {},
+): Promise<T[]> {
+  const withPoster = shows.filter(({ poster }) => !!poster);
+
+  if (withPoster.length === 0) return shows;
+
+  try {
+    const rows = await deps.loadRows([
+      ...new Set(withPoster.map(({ mt20id }) => mt20id)),
+    ]);
+    const storage = createAdminClient().storage.from(POSTER_THUMBNAIL_BUCKET);
+    const urls = new Map<string, string>();
+    const today = toInputDate(getToday());
+    const endedWithoutThumbnail: PosterTarget[] = [];
+
+    for (const { mt20id, poster, prfpdto } of withPoster) {
+      const row = rows.get(mt20id);
+
+      if (row && row.source_url === normalizePosterUrl(poster)) {
+        urls.set(mt20id, storage.getPublicUrl(row.path).data.publicUrl);
+
+        continue;
+      }
+
+      // 진행 중·예정 공연은 일일 크론이 오늘 밤에 만든다
+      if (isEndedPeriod(toIsoDate(prfpdto), today)) {
+        endedWithoutThumbnail.push({ showId: mt20id, poster });
+      }
+    }
+
+    const targets = endedWithoutThumbnail.slice(0, SEARCH_THUMBNAIL_LIMIT);
+
+    if (targets.length === 0) {
+      return shows.map((show) => ({
+        ...show,
+        poster: urls.get(show.mt20id) ?? show.poster,
+      }));
+    }
+
+    const { generated, failed } = await deps.generate(targets, {
+      deadline,
+      concurrency: SEARCH_THUMBNAIL_CONCURRENCY,
+      expiresAt: new Date(now.getTime() + SEARCH_THUMBNAIL_TTL_MS),
+    });
+
+    if (failed.length > 0) {
+      console.error("검색 썸네일 생성 실패", failed);
+    }
+
+    if (generated > 0) {
+      const created = await deps.loadRows(targets.map(({ showId }) => showId));
+
+      for (const [showId, row] of created) {
+        urls.set(showId, storage.getPublicUrl(row.path).data.publicUrl);
+      }
+    }
+
+    return shows.map((show) => ({
+      ...show,
+      poster: urls.get(show.mt20id) ?? show.poster,
+    }));
+  } catch (error) {
+    console.error("검색 썸네일 조회 실패, 원본 포스터를 사용합니다", error);
+
+    return shows;
+  }
 }

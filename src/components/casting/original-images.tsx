@@ -8,30 +8,35 @@ import { cn } from "@/lib/utils";
 
 export const OriginalImages = ({
   images,
+  purgedCount = 0,
   emphasize = false,
 }: {
   images: string[];
+  // 공연이 끝나 지운 원본 수. 남은 이미지가 없어도 지웠다는 사실은 보여 준다
+  purgedCount?: number;
   emphasize?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const [zoomed, setZoomed] = useState<string | null>(null);
 
-  if (images.length === 0) return null;
+  if (images.length === 0 && purgedCount === 0) return null;
 
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className={cn(
-          "w-fit text-[10px] underline underline-offset-2",
-          emphasize ? "text-destructive font-bold" : "text-text-muted",
-        )}
-      >
-        {open ? "원본 접기" : "원본 보기"}
-      </button>
+      {images.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className={cn(
+            "w-fit text-[10px] underline underline-offset-2",
+            emphasize ? "text-destructive font-bold" : "text-text-muted",
+          )}
+        >
+          {open ? "원본 접기" : "원본 보기"}
+        </button>
+      )}
 
-      {open && (
+      {open && images.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {images.map((url, index) => (
             <button
@@ -50,6 +55,12 @@ export const OriginalImages = ({
             </button>
           ))}
         </div>
+      )}
+
+      {purgedCount > 0 && (
+        <p className="text-text-muted text-[10px]">
+          공연이 끝나서 원본 이미지 {purgedCount}장을 삭제했어요
+        </p>
       )}
 
       <Dialog

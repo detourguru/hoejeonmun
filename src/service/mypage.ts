@@ -16,6 +16,8 @@ export type MyUpload = {
   showName: string;
   createdAt: string;
   images: string[];
+  // 공연이 끝나 지운 원본 수
+  purgedImageCount: number;
 };
 
 type UploadRow = { id: number; show_id: string; created_at: string };
@@ -26,13 +28,18 @@ async function toMyUploads(rows: UploadRow[]): Promise<MyUpload[]> {
     getUploadImagesByUploadIds(rows.map(({ id }) => id)),
   ]);
 
-  return rows.map((row) => ({
-    id: row.id,
-    showId: row.show_id,
-    showName: showNameById.get(row.show_id) ?? "알 수 없는 공연",
-    createdAt: row.created_at,
-    images: imagesByUploadId.get(row.id) ?? [],
-  }));
+  return rows.map((row) => {
+    const images = imagesByUploadId.get(row.id);
+
+    return {
+      id: row.id,
+      showId: row.show_id,
+      showName: showNameById.get(row.show_id) ?? "알 수 없는 공연",
+      createdAt: row.created_at,
+      images: images?.urls ?? [],
+      purgedImageCount: images?.purged ?? 0,
+    };
+  });
 }
 
 function selectMyUploads(

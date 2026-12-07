@@ -115,7 +115,10 @@ export const EventCard = ({
         </p>
 
         <div className="mt-2">
-          <OriginalImages images={event.imageUrl ? [event.imageUrl] : []} />
+          <OriginalImages
+            images={event.imageUrl ? [event.imageUrl] : []}
+            purgedCount={event.purgedImage ? 1 : 0}
+          />
         </div>
       </>
     )}

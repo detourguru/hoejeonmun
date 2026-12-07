@@ -44,8 +44,16 @@ export const SlotCard = ({
   showDate?: boolean;
   events?: SlotEventBadge[];
 }) => {
-  const { reported, bookmarked, images, isMine, canDelete, fallback, variant } =
-    slot;
+  const {
+    reported,
+    bookmarked,
+    images,
+    purgedImageCount,
+    isMine,
+    canDelete,
+    fallback,
+    variant,
+  } = slot;
   const slotLabel = `${slot.date.slice(5).replace("-", ".")} ${slot.time} 회차`;
 
   return (
@@ -155,7 +163,11 @@ export const SlotCard = ({
         ))}
       </dl>
 
-      <OriginalImages images={images} emphasize={fallback} />
+      <OriginalImages
+        images={images}
+        purgedCount={purgedImageCount}
+        emphasize={fallback}
+      />
     </li>
   );
 };

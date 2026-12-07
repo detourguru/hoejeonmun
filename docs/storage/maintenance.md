@@ -66,3 +66,38 @@ Supabase의 on-the-fly Image Transformations는 Pro 이상이고, 변환본을 �
 - https://supabase.com/docs/guides/functions/schedule-functions
 - https://supabase.com/docs/guides/storage/schema/design
 - https://supabase.com/docs/guides/storage/serving/image-transformations
+
+## 끝난 공연 정리
+
+폐막일이 지난 공연은 캐스팅보드 원본과 포스터 썸네일을 오래 두지 않는다.
+정리는 Vercel 크론 `/api/cron/purge-ended-shows`(UTC 22:00, KST 07:00)가 맡는다.
+Storage API 삭제와 DB 갱신을 한 흐름에서 처리해야 해서 storage-maintenance Edge Function이 아니라 앱 크론에 두었다.
+Edge Function을 다시 배포하지 않아도 되고, KOPIS 기간 조회와 화면용 삭제 표시를 같은 코드에서 다룰 수 있다.
+
+- 종료 판정은 KOPIS 폐막일(`prfpdto`)과 직접 등록 공연의 `user_shows.period_end`로 한다. 폐막일 당일은 아직 공연 중으로 본다.
+- 기간은 `show_periods`에 저장한다. 처음 한 번은 실행마다 40건씩 채운다(`--sync`로 조절).
+- 오픈런처럼 폐막일이 늦춰지는 공연이 있어, 폐막일이 14일 안으로 다가오거나 이미 지난 공연은 실행할 때마다 KOPIS에 다시 확인한다. 그보다 먼 과거는 다시 묻지 않는다.
+- 캐스팅보드 원본은 한 번에 100개씩 Storage에서 지운 뒤 `upload_images.purged_at`을 남긴다.
+  `upload_images` 행은 지우지 않는다. 행을 지우면 `assignments`/`events`가 함께 지워져 캐스팅 정보가 사라진다.
+- 24시간 안에 올라온 원본은 파싱·저장이 끝날 수 있게 남긴다. 크론이 하루 한 번이라 실제 삭제는 업로드 하루 안팎 뒤다.
+- 끝난 공연의 `poster_thumbnails` 행과 파일, 실패 기록, 예전 파일 기록을 함께 지운다.
+- 지운 결과는 `show_asset_purges`에 공연별로 남긴다.
+- 실행 결과는 응답 본문에 건수와 실패 목록으로 남는다. 실패한 공연은 다음 실행에서 다시 시도한다.
+
+처음 한 번은 운영 DB에 migration을 적용한 뒤 아래 스크립트로 미리 확인하고 실행한다.
+`--dry-run`은 아무것도 지우지 않고 대상만 센다.
+
+```sh
+npm run purge-ended-shows -- --dry-run
+npm run purge-ended-shows
+```
+
+`unsyncedShows`는 아직 기간을 모르는 공연이다. KOPIS에 기간이 없거나 조회가 실패한 경우로, 다음 실행에서 다시 확인한다.
+
+## 끝난 공연 썸네일은 검색할 때 만든다
+
+끝난 공연은 목록에 자주 나오지 않으므로 썸네일을 계속 보관하지 않는다.
+
+- 검색 결과에 끝난 공연이 있고 썸네일이 없으면 그 자리에서 만든다. 한 번에 6장, 4초 안에서만 시도하고 실패하면 KOPIS 원본 포스터를 쓴다.
+- 이렇게 만든 썸네일은 `poster_thumbnails.expires_at`을 24시간 뒤로 두고, 끝난 공연 정리 크론이 행과 파일을 함께 지운다.
+- 일일 썸네일 크론은 끝난 공연을 대상에서 뺀다. 지운 썸네일을 다시 만들지 않기 위해서다.

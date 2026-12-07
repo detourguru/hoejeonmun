@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "thumbnails": "tsx --conditions=react-server scripts/generate-poster-thumbnails.ts",
+    "purge-ended-shows": "tsx --conditions=react-server scripts/purge-ended-shows.ts",
     "prepare": "husky",
     "size": "size-limit"
   },

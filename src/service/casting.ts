@@ -57,6 +57,7 @@ type UploadImageRow = {
   upload_id: number;
   storage_path: string;
   position: number;
+  purged_at: string | null;
 };
 
 // 원본 표의 앞 두 열을 주연 페어로 본다
@@ -257,6 +258,8 @@ export type EventWithReportStatus = ShowEvent & {
   reported: boolean;
   bookmarked: boolean;
   imageUrl: string | null;
+  // 공연이 끝나 원본을 지운 이벤트인지
+  purgedImage: boolean;
   // 지금 요청 중인 사용자가 올린 업로드에서 나온 이벤트인지
   isMine: boolean;
   canDelete: boolean;
@@ -502,7 +505,7 @@ export async function getEventsWithReportStatus(
     getIsAdmin(supabase),
     admin
       .from("upload_images")
-      .select("id, storage_path")
+      .select("id, storage_path, purged_at")
       .in("id", uploadImageIds),
   ]);
 
@@ -514,9 +517,17 @@ export async function getEventsWithReportStatus(
   const bookmarkedGroupIds = new Set(
     (bookmarks ?? []).map(({ group_id }) => group_id),
   );
-  const imageRows = images as Pick<UploadImageRow, "id" | "storage_path">[];
+  const imageRows = images as Pick<
+    UploadImageRow,
+    "id" | "storage_path" | "purged_at"
+  >[];
+  const purgedImageIds = new Set(
+    imageRows.filter(({ purged_at }) => !!purged_at).map(({ id }) => id),
+  );
   const signedByPath = await getSignedUrlsByPath(
-    imageRows.map(({ storage_path }) => storage_path),
+    imageRows
+      .filter(({ purged_at }) => !purged_at)
+      .map(({ storage_path }) => storage_path),
   );
   const imageUrlById = new Map(
     imageRows.map(({ id, storage_path }) => [
@@ -530,6 +541,7 @@ export async function getEventsWithReportStatus(
     reported: reportedEventIds.has(event.id),
     bookmarked: bookmarkedGroupIds.has(event.groupId),
     imageUrl: imageUrlById.get(event.uploadImageId) ?? null,
+    purgedImage: purgedImageIds.has(event.uploadImageId),
     isMine: myUploadIds.has(event.uploadId),
     canDelete: isAdmin || myUploadIds.has(event.uploadId),
   }));
@@ -557,10 +569,29 @@ export function groupSignedUrlsByUploadId(
   return imagesByUploadId;
 }
 
+export function countPurgedImagesByUploadId(
+  rows: Pick<UploadImageRow, "upload_id" | "purged_at">[],
+): Map<number, number> {
+  const purgedByUploadId = new Map<number, number>();
+
+  for (const { upload_id, purged_at } of rows) {
+    if (!purged_at) continue;
+
+    purgedByUploadId.set(upload_id, (purgedByUploadId.get(upload_id) ?? 0) + 1);
+  }
+
+  return purgedByUploadId;
+}
+
+export type UploadImages = {
+  urls: string[];
+  purged: number;
+};
+
 // 업로드 여러 개의 이미지를 업로드마다 따로 조회하지 않고 묶어서 가져온다
 export async function getUploadImagesByUploadIds(
   uploadIds: number[],
-): Promise<Map<number, string[]>> {
+): Promise<Map<number, UploadImages>> {
   if (uploadIds.length === 0) return new Map();
 
   const supabase = createAdminClient();
@@ -569,25 +600,37 @@ export async function getUploadImagesByUploadIds(
   const rows = (
     await Promise.all(
       chunkArray(uploadIds, UPLOAD_ID_CHUNK_SIZE).map((ids) =>
-        selectAllRows<Pick<UploadImageRow, "upload_id" | "storage_path">>(
-          (from, to) =>
-            supabase
-              .from("upload_images")
-              .select("upload_id, storage_path")
-              .in("upload_id", ids)
-              .order("upload_id")
-              .order("position")
-              .order("id")
-              .range(from, to),
+        selectAllRows<
+          Pick<UploadImageRow, "upload_id" | "storage_path" | "purged_at">
+        >((from, to) =>
+          supabase
+            .from("upload_images")
+            .select("upload_id, storage_path, purged_at")
+            .in("upload_id", ids)
+            .order("upload_id")
+            .order("position")
+            .order("id")
+            .range(from, to),
         ),
       ),
     )
   ).flat();
+  const liveRows = rows.filter(({ purged_at }) => !purged_at);
   const signedByPath = await getSignedUrlsByPath(
-    rows.map(({ storage_path }) => storage_path),
+    liveRows.map(({ storage_path }) => storage_path),
   );
+  const imagesByUploadId = groupSignedUrlsByUploadId(liveRows, signedByPath);
+  const purgedByUploadId = countPurgedImagesByUploadId(rows);
 
-  return groupSignedUrlsByUploadId(rows, signedByPath);
+  return new Map(
+    uploadIds.map((uploadId) => [
+      uploadId,
+      {
+        urls: imagesByUploadId.get(uploadId) ?? [],
+        purged: purgedByUploadId.get(uploadId) ?? 0,
+      },
+    ]),
+  );
 }
 
 export async function getEventsBySlotIds(
@@ -743,6 +786,8 @@ export type CastingSlotWithStatus = CastingSlot & {
   reported: boolean;
   bookmarked: boolean;
   images: string[];
+  // 공연이 끝나 지운 원본 수. images에서 빠지므로 화면에서 지웠다고 알려 준다
+  purgedImageCount: number;
   // 지금 요청 중인 사용자가 올린 업로드에서 나온 회차인지
   isMine: boolean;
   canDelete: boolean;
@@ -774,7 +819,7 @@ export async function getSlotsWithStatus(
     getIsAdmin(supabase),
     admin
       .from("upload_images")
-      .select("upload_id, storage_path")
+      .select("upload_id, storage_path, purged_at")
       .in("upload_id", uploadIds)
       .order("position"),
   ]);
@@ -790,12 +835,14 @@ export async function getSlotsWithStatus(
 
   const imageRows = images as Pick<
     UploadImageRow,
-    "upload_id" | "storage_path"
+    "upload_id" | "storage_path" | "purged_at"
   >[];
+  const liveRows = imageRows.filter(({ purged_at }) => !purged_at);
   const signedByPath = await getSignedUrlsByPath(
-    imageRows.map(({ storage_path }) => storage_path),
+    liveRows.map(({ storage_path }) => storage_path),
   );
-  const imagesByUpload = groupSignedUrlsByUploadId(imageRows, signedByPath);
+  const imagesByUpload = groupSignedUrlsByUploadId(liveRows, signedByPath);
+  const purgedByUpload = countPurgedImagesByUploadId(imageRows);
 
   return slots.map((slot) => ({
     ...slot,
@@ -804,5 +851,6 @@ export async function getSlotsWithStatus(
     isMine: myUploadIds.has(slot.uploadId),
     canDelete: isAdmin || myUploadIds.has(slot.uploadId),
     images: imagesByUpload.get(slot.uploadId) ?? [],
+    purgedImageCount: purgedByUpload.get(slot.uploadId) ?? 0,
   }));
 }
