@@ -15,8 +15,8 @@ export const ProfileHero = ({
   return (
     <div className="border-border bg-surface flex flex-col gap-4 rounded-2xl border p-5 shadow-sm">
       <div className="flex items-center gap-3">
-        <span className="bg-point/40 border-point flex size-11 shrink-0 items-center justify-center rounded-full border-2">
-          <User className="text-primary size-5" />
+        <span className="bg-point/40 border-point dark:bg-point/15 flex size-11 shrink-0 items-center justify-center rounded-full border-2">
+          <User className="text-primary dark:text-point size-5" />
         </span>
         <div>
           <p className="text-text text-sm font-bold">

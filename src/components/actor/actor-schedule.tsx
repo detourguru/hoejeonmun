@@ -47,7 +47,7 @@ export const ActorSchedule = ({
                   "inline-flex rounded-4xl border px-2.5 py-1 text-xs transition-colors",
                   showId === selectedShowId
                     ? "border-primary bg-primary text-white"
-                    : "border-border text-text hover:bg-point",
+                    : "border-border text-text hover:bg-point dark:hover:bg-point/15",
                 )}
               >
                 {showName}

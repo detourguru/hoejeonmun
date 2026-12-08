@@ -165,7 +165,7 @@ export const ManualCastingButton = ({
               type="button"
               onClick={handleSubmit}
               disabled={pending}
-              className="border-border text-text hover:bg-point inline-flex rounded-4xl border px-3 py-1 text-xs transition-colors disabled:opacity-60"
+              className="border-border text-text hover:bg-point dark:hover:bg-point/15 inline-flex rounded-4xl border px-3 py-1 text-xs transition-colors disabled:opacity-60"
             >
               {pending ? "등록하는 중…" : "등록하기"}
             </button>

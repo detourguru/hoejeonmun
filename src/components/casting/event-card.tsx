@@ -92,7 +92,7 @@ export const EventCard = ({
         {event.times.map((time) => (
           <span
             key={time}
-            className="bg-point text-text rounded-full px-2 py-0.5 text-[11px] font-bold"
+            className="bg-point text-text dark:text-point-foreground rounded-full px-2 py-0.5 text-[11px] font-bold"
           >
             {time}
           </span>

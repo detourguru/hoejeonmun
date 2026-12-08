@@ -24,7 +24,7 @@ export const FeedTabs = ({ current }: { current: ShowFeedTab }) => (
         className={cn(
           "rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
           value === current
-            ? "bg-surface text-primary shadow-sm"
+            ? "bg-surface text-primary dark:bg-hover shadow-sm"
             : "text-text-muted hover:text-text",
         )}
       >

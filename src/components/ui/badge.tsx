@@ -19,7 +19,8 @@ const badgeVariants = cva(
         ghost: "hover:bg-hover hover:text-text",
         link: "text-primary underline-offset-4 hover:underline",
         upcoming: "bg-primary/10 text-primary",
-        ongoing: "bg-point/40 text-point-foreground",
+        ongoing:
+          "bg-point/40 text-point-foreground dark:bg-point/15 dark:text-point",
         done: "bg-sub text-text-muted",
       },
     },

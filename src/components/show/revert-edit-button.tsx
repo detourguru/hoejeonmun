@@ -49,7 +49,7 @@ export const RevertEditButton = ({
             type="button"
             onClick={handleRevert}
             disabled={pending}
-            className="bg-point text-text rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50"
+            className="bg-point text-text dark:text-point-foreground rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50"
           >
             {pending ? "되돌리는 중…" : "되돌리기 확인"}
           </button>

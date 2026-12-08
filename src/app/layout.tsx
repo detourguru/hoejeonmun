@@ -82,7 +82,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#23285e",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0e1015" },
+    { media: "(prefers-color-scheme: light)", color: "#23285e" },
+  ],
 };
 
 const websiteJsonLd = {
@@ -116,7 +119,7 @@ export default function RootLayout({
       </head>
       <Analytics />
       <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />
-      <body className="bg-primary">
+      <body className="bg-primary dark:bg-bg">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}

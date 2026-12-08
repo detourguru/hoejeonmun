@@ -30,7 +30,7 @@ export default async function LoginPage({
 
   return (
     <main className="bg-bg flex min-h-dvh flex-col items-center justify-center gap-6 px-6 py-12 text-center">
-      <span className="bg-point/30 text-primary rounded-full px-3 py-1 text-[11px] font-bold tracking-wide">
+      <span className="bg-point/30 text-primary dark:bg-point/15 dark:text-point rounded-full px-3 py-1 text-[11px] font-bold tracking-wide">
         BETA
       </span>
 
@@ -43,11 +43,11 @@ export default async function LoginPage({
             height={80}
             src="/logo.webp"
             alt="회전문 로고"
-            className="relative"
+            className="relative dark:rounded-xl dark:bg-[#f2f4f8] dark:p-2"
           />
         </div>
 
-        <span className="font-wordmark text-primary text-lg font-bold">
+        <span className="font-wordmark text-primary dark:text-point text-lg font-bold">
           회전문
         </span>
       </div>

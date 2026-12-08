@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: Props) {
         <div className="flex flex-wrap justify-center gap-2">
           <Link
             href={`/show/register?title=${encodeURIComponent(keyword)}`}
-            className="border-border text-text hover:bg-point inline-flex rounded-full border px-4 py-2 text-xs font-bold transition-colors"
+            className="border-border text-text hover:bg-point dark:hover:bg-point/15 inline-flex rounded-full border px-4 py-2 text-xs font-bold transition-colors"
           >
             &lsquo;{keyword}&rsquo; 직접 등록하기
           </Link>
@@ -92,7 +92,7 @@ export default async function Page({ searchParams }: Props) {
               <li key={id}>
                 <Link
                   href={`/actor/${id}`}
-                  className="border-border bg-surface text-text hover:bg-point flex rounded-lg border p-3 text-sm transition-colors"
+                  className="border-border bg-surface text-text hover:bg-point dark:hover:bg-point/15 flex rounded-lg border p-3 text-sm transition-colors"
                 >
                   {name}
                 </Link>

@@ -141,25 +141,26 @@
   --tone-fg-c: 0.085;
 }
 
-/* 아직 테마 스위치가 없다. 붙일 때 html에 .dark만 얹으면 되도록 값만 준비해 둔다 */
+/* 극장 딥 차콜 × 샴페인 골드. 라이트 모드와 무관하게 .dark에서만 값이 바뀐다 */
 .dark {
-  --brand-primary: var(--indigo-500);
-  --brand-primary-fg: var(--white);
-  --brand-point: var(--yellow-400);
-  --brand-point-fg: var(--navy-900);
-  --brand-bg: #101126;
-  --brand-surface: #191b3a;
-  --brand-sub: var(--navy-800);
-  --brand-text: #f5f5fa;
-  --brand-text-muted: #9698ad;
-  --brand-border: #2a2c4d;
-  --brand-hover: #21234a;
+  --brand-primary: #7a8bff;
+  --brand-primary-fg: #ffffff;
+  --brand-point: #e6c25a;
+  --brand-point-fg: #14161d;
+  --brand-bg: #0e1015;
+  --brand-surface: #171920;
+  --brand-sub: #22252f;
+  --brand-text: #f2f4f8;
+  --brand-text-muted: #8e94a4;
+  --brand-border: #2b2f3c;
+  --brand-hover: #252936;
 
   --destructive: oklch(0.704 0.191 22.216);
 
-  --tone-bg-l: 0.34;
-  --tone-bg-c: 0.065;
-  --tone-fg-l: 0.9;
+  /* 딥 차콜 배경에서 칩이 배경에 묻히지 않도록 명도를 살짝 올린다 */
+  --tone-bg-l: 0.38;
+  --tone-bg-c: 0.07;
+  --tone-fg-l: 0.92;
   --tone-fg-c: 0.055;
 }
 

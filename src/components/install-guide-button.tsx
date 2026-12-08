@@ -116,7 +116,7 @@ const GuideStep = ({
   children: React.ReactNode;
 }) => (
   <li className="flex items-start gap-2.5">
-    <span className="bg-point/40 text-primary flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+    <span className="bg-point/40 text-primary dark:bg-point/15 dark:text-point flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold">
       {index}
     </span>
     <span className="text-text pt-0.5 text-sm leading-relaxed">{children}</span>

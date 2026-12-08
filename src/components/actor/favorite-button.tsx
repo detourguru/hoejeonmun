@@ -42,7 +42,9 @@ export const FavoriteButton = ({
       aria-pressed={favorited}
       className={cn(
         "border-border inline-flex w-fit items-center gap-1 rounded-4xl border px-3 py-1 text-xs transition-colors disabled:opacity-60",
-        favorited ? "bg-primary text-white" : "text-text hover:bg-point",
+        favorited
+          ? "bg-primary text-white"
+          : "text-text hover:bg-point dark:hover:bg-point/15",
       )}
     >
       {favorited ? "♥ 애정배우" : "♡ 애정배우"}

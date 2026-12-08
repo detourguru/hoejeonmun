@@ -122,7 +122,7 @@ const NavBar = ({ lastPaths }: { lastPaths: LastPaths }) => {
             className={cn(
               "text-2xs rounded-control flex min-w-16 flex-col items-center gap-1 px-3 py-1.5 font-medium transition-colors",
               isActive
-                ? "bg-point/40 text-primary"
+                ? "bg-point/40 text-primary dark:bg-point/15 dark:text-point"
                 : "text-text-muted hover:text-text",
             )}
           >

@@ -42,8 +42,8 @@ export const FavoriteActorsSection = async () => {
                 />
 
                 <div className="flex items-center gap-3">
-                  <span className="bg-point/40 border-point flex size-10 shrink-0 items-center justify-center rounded-full border-2">
-                    <span className="text-primary text-base font-bold">
+                  <span className="bg-point/40 border-point dark:bg-point/15 flex size-10 shrink-0 items-center justify-center rounded-full border-2">
+                    <span className="text-primary dark:text-point text-base font-bold">
                       {firstGrapheme(display)}
                     </span>
                   </span>

@@ -211,7 +211,7 @@ export const UploadConfirmSheet = ({
                   onConfirm();
                 }}
                 disabled={saving}
-                className="bg-point text-text flex-1 rounded-lg px-4 py-2 text-xs font-bold disabled:opacity-60"
+                className="bg-point text-text dark:text-point-foreground flex-1 rounded-lg px-4 py-2 text-xs font-bold disabled:opacity-60"
               >
                 {saving
                   ? "저장하는 중…"
@@ -234,7 +234,7 @@ export const UploadConfirmSheet = ({
                 type="button"
                 onClick={() => (showEvents ? setTab("event") : onConfirm())}
                 disabled={saving}
-                className="bg-point text-text flex-1 rounded-lg py-2 text-xs font-bold disabled:opacity-60"
+                className="bg-point text-text dark:text-point-foreground flex-1 rounded-lg py-2 text-xs font-bold disabled:opacity-60"
               >
                 {showEvents ? "이벤트 확인하기" : "이대로 저장하기"}
               </button>

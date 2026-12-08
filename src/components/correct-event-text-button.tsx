@@ -199,7 +199,7 @@ export const CorrectEventTextButton = ({
               type="button"
               onClick={handleSubmit}
               disabled={pending || loadingSlots}
-              className="border-border text-text hover:bg-point inline-flex rounded-4xl border px-3 py-1 text-xs transition-colors disabled:opacity-60"
+              className="border-border text-text hover:bg-point dark:hover:bg-point/15 inline-flex rounded-4xl border px-3 py-1 text-xs transition-colors disabled:opacity-60"
             >
               정정 제안하기
             </button>

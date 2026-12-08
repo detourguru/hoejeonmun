@@ -25,7 +25,7 @@ export const LoadingGhost = ({
         alt=""
         width={56}
         height={56}
-        className="size-14"
+        className="size-14 dark:rounded-lg dark:bg-[#f2f4f8] dark:p-1.5"
       />
     </div>
     <p className="text-text-muted text-base font-medium">{label}</p>

@@ -157,7 +157,7 @@ export const ShowDetail = async ({ id }: { id: string }) => {
             <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm">
               {show.genrenm}
             </span>
-            <span className="bg-point text-primary rounded-full px-2.5 py-1 text-[10.5px] font-bold">
+            <span className="bg-point text-primary dark:text-point-foreground rounded-full px-2.5 py-1 text-[10.5px] font-bold">
               {stateDisplayName(show.prfstate)}
             </span>
             {isUserShowId(id) && (

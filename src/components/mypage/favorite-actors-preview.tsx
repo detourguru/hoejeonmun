@@ -41,8 +41,8 @@ export const FavoriteActorsPreview = async () => {
                 href={`/actor/${actor.id}`}
                 className="flex w-14 shrink-0 flex-col items-center gap-1.5"
               >
-                <span className="bg-point/40 border-point flex size-12 items-center justify-center rounded-full border-2">
-                  <span className="text-primary text-base font-bold">
+                <span className="bg-point/40 border-point dark:bg-point/15 flex size-12 items-center justify-center rounded-full border-2">
+                  <span className="text-primary dark:text-point text-base font-bold">
                     {firstGrapheme(display)}
                   </span>
                 </span>

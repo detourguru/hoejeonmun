@@ -32,7 +32,7 @@ function SegmentedItem({
         className: cn(
           "flex h-tap-sm items-center justify-center rounded-control px-4 text-sm font-medium transition-colors",
           selected
-            ? "bg-surface text-primary shadow-sm"
+            ? "bg-surface text-primary shadow-sm dark:bg-hover"
             : "text-text-muted hover:text-text",
           className,
         ),

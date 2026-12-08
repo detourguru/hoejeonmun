@@ -23,7 +23,7 @@ export const Pagination = ({
   };
 
   const buttonClassName =
-    "flex size-9 items-center justify-center rounded-full text-text transition-colors disabled:opacity-30 enabled:hover:bg-point";
+    "flex size-9 items-center justify-center rounded-full text-text transition-colors disabled:opacity-30 enabled:hover:bg-point dark:enabled:hover:bg-point/15";
 
   return (
     <nav

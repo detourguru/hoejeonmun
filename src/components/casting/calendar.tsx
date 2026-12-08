@@ -214,7 +214,7 @@ export const Calendar = ({
                     <span
                       key={entry.event.id}
                       className={cn(
-                        "relative h-3 border-b border-white",
+                        "dark:border-bg relative h-3 border-b border-white",
                         getEventBarColor(entry.event.title),
                         entry.start && "ml-px rounded-l-sm",
                         entry.end && "mr-px rounded-r-sm",
