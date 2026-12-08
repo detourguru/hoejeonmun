@@ -13,11 +13,10 @@ export const SITE_DESCRIPTION =
 
 export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
-export const CURRENT_UPDATE_ID = "2026-11-10";
-export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (11/10)]
-- 다크모드 지원: 상단 버튼으로 화면 테마 변경 가능
-- 캐스팅보드 이미지 분석 실패 시 원인에 맞는 안내 제공
-- 이미지에서 읽은 정보가 저장 조건에 맞지 않을 때 별도 안내`;
+export const CURRENT_UPDATE_ID = "2026-12-09";
+export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/9)]
+- 서비스 정상화: 서버 DB 복구 및 종료 공연 원본 이미지 정리 적용
+- 다크모드 테마 개편: 차콜·골드 컬러 조합으로 화면 가독성 개선`;
 
 const UPDATE_NOTICE_DAYS = 3;
 
