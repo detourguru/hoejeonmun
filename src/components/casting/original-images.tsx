@@ -59,7 +59,7 @@ export const OriginalImages = ({
 
       {purgedCount > 0 && (
         <p className="text-text-muted text-[10px]">
-          공연이 끝나서 원본 이미지 {purgedCount}장을 삭제했어요
+          공연이 종료되어 원본이미지가 삭제되었어요
         </p>
       )}
 

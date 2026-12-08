@@ -18,7 +18,7 @@ it("공연이 끝나 원본을 지웠으면 지웠다고 알려 준다", () => {
   render(<OriginalImages images={[]} purgedCount={2} />);
 
   expect(
-    screen.getByText("공연이 끝나서 원본 이미지 2장을 삭제했어요"),
+    screen.getByText("공연이 종료되어 원본이미지가 삭제되었어요"),
   ).toBeTruthy();
   expect(screen.queryByText("원본 보기")).toBeNull();
 });
@@ -34,7 +34,7 @@ it("남은 원본과 지운 원본을 함께 보여 준다", async () => {
 
   expect(screen.getByAltText("원본 캐스팅보드 1")).toBeTruthy();
   expect(
-    screen.getByText("공연이 끝나서 원본 이미지 1장을 삭제했어요"),
+    screen.getByText("공연이 종료되어 원본이미지가 삭제되었어요"),
   ).toBeTruthy();
 });
 
