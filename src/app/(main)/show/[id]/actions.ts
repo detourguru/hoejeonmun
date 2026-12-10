@@ -1057,17 +1057,17 @@ export async function deleteMyUpload(
     return { ok: false, message: "본인이 올린 캐스팅보드만 지울 수 있어요." };
   }
 
-  const [{ data: assignments }, { data: images }] = await Promise.all([
-    admin.from("assignments").select("slot_id").eq("upload_id", uploadId),
-    admin
-      .from("upload_images")
-      .select("storage_path")
-      .eq("upload_id", uploadId),
-  ]);
+  const { data: images, error: imagesError } = await admin
+    .from("upload_images")
+    .select("storage_path")
+    .eq("upload_id", uploadId);
 
-  const slotIds = [
-    ...new Set((assignments ?? []).map(({ slot_id }) => slot_id)),
-  ];
+  if (imagesError) {
+    console.error(imagesError);
+
+    return { ok: false, message: "잠시 후 다시 시도해 주세요." };
+  }
+
   const storagePaths = (images ?? []).map(({ storage_path }) => storage_path);
 
   const { error: deleteError } = await admin
@@ -1081,25 +1081,8 @@ export async function deleteMyUpload(
     return { ok: false, message: "잠시 후 다시 시도해 주세요." };
   }
 
-  if (slotIds.length > 0) {
-    const { data: remaining } = await admin
-      .from("assignments")
-      .select("slot_id")
-      .in("slot_id", slotIds);
-
-    const stillUsed = new Set((remaining ?? []).map(({ slot_id }) => slot_id));
-    const emptySlotIds = slotIds.filter((id) => !stillUsed.has(id));
-
-    if (emptySlotIds.length > 0) {
-      const { error: slotDeleteError } = await admin
-        .from("slots")
-        .delete()
-        .in("id", emptySlotIds);
-
-      if (slotDeleteError) console.error("빈 회차 정리 실패", slotDeleteError);
-    }
-  }
-
+  // 회차(slots)는 다른 사용자가 담았거나 이벤트에 연결됐을 수 있어 지우지 않는다.
+  // 지우면 my_slots·event_slots가 cascade로 함께 삭제된다.
   if (storagePaths.length > 0) {
     const { error: storageError } = await admin.storage
       .from(CASTING_BOARD_BUCKET)

@@ -13,10 +13,10 @@ export const SITE_DESCRIPTION =
 
 export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
-export const CURRENT_UPDATE_ID = "2026-12-09";
-export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/9)]
-- 서비스 정상화: 서버 DB 복구 및 종료 공연 원본 이미지 정리 적용
-- 다크모드 테마 개편: 차콜·골드 컬러 조합으로 화면 가독성 개선`;
+export const CURRENT_UPDATE_ID = "2026-12-11";
+export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/11)]
+- 담은 회차 보호: 다른 사용자의 업로드가 삭제돼도 내 담은 회차는 그대로 유지돼요
+- 공연 등록 제한: 업로드가 제한된 계정은 공연 등록·수정도 함께 제한돼요`;
 
 const UPDATE_NOTICE_DAYS = 3;
 

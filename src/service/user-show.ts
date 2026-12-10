@@ -119,7 +119,9 @@ export async function createUserShow(
   input: UserShowInput,
   userId: string,
 ): Promise<{ id: string }> {
-  const supabase = await createClient();
+  // 직접 INSERT 권한을 회수했으므로 서버(admin) 클라이언트로 넣는다.
+  // 검증과 밴 확인은 호출하는 서버 액션이 한다.
+  const supabase = createAdminClient();
 
   const id = `${USER_SHOW_ID_PREFIX}${crypto.randomUUID()}`;
 

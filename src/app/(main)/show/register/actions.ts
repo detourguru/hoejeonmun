@@ -6,6 +6,10 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateUserShowThumbnail } from "@/service/poster-thumbnail-generator";
 import {
+  isUploadBanned,
+  UPLOAD_BANNED_MESSAGE,
+} from "@/service/upload-moderation";
+import {
   createUserShow,
   getUserShowForEdit,
   isUserShowId,
@@ -111,6 +115,8 @@ export async function createUserShowAction(
   const userId = await getUserId();
 
   if (!userId) return { ok: false, message: "로그인이 필요해요." };
+  if (await isUploadBanned(userId))
+    return { ok: false, message: UPLOAD_BANNED_MESSAGE };
 
   const validated = validateUserShowInput(input, userId);
 
@@ -137,6 +143,8 @@ export async function updateUserShowAction(
   const userId = await getUserId();
 
   if (!userId) return { ok: false, message: "로그인이 필요해요." };
+  if (await isUploadBanned(userId))
+    return { ok: false, message: UPLOAD_BANNED_MESSAGE };
   if (!isUserShowId(id))
     return { ok: false, message: "수정할 수 없는 공연이에요." };
 
