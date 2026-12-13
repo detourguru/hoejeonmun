@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { submitManualCasting } from "@/app/(main)/show/[id]/actions";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet, INPUT_SHEET_SNAP } from "@/components/bottom-sheet";
 import { SlotExceptionEditor } from "@/components/show/slot-exception-editor";
 import { Input } from "@/components/ui/input";
 import { useLoginRedirect } from "@/hook/useLoginRedirect";
@@ -96,6 +96,7 @@ export const ManualCastingButton = ({
         open={open}
         onOpenChange={setOpen}
         title="일정/캐스팅 직접 등록"
+        {...INPUT_SHEET_SNAP}
       >
         <div className="flex flex-col gap-4">
           <p className="text-text-muted text-xs">

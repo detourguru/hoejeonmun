@@ -10,6 +10,7 @@ for migration in supabase/migrations/*.sql; do
   run_sql < "$migration"
 done
 run_sql < supabase/tests/upload_moderation.sql
+run_sql < supabase/tests/apply_casting_notices.sql
 run_sql < supabase/tests/merge_user_show.sql
 
 run_sql < supabase/tests/storage_cleanup.sql

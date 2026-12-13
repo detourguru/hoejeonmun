@@ -24,10 +24,12 @@ import {
   slotKey,
 } from "./normalize";
 import {
-  buildCastingChangeTargets,
+  attachActorIds,
   CastingChangeTarget,
+  CurrentAssignmentRow,
   matchCancelledEventIds,
   matchCancelledSlotIds,
+  selectCastingChangeTargets,
 } from "./notice-targets";
 
 export async function hashStoragePaths(
@@ -165,8 +167,8 @@ async function resolveCastingChangeTargets(
   admin: ReturnType<typeof createAdminClient>,
   showId: string,
   castingChanges: ParsedCastingChange[],
-): Promise<CastingChangeTarget[]> {
-  if (castingChanges.length === 0) return [];
+): Promise<{ targets: CastingChangeTarget[]; skippedCount: number }> {
+  if (castingChanges.length === 0) return { targets: [], skippedCount: 0 };
 
   const { data: slots, error: slotsError } = await admin
     .from("slots")
@@ -190,9 +192,37 @@ async function resolveCastingChangeTargets(
 
   if (castingsError) throw castingsError;
 
-  const actorNames = [
-    ...new Set(castingChanges.map(({ actor }) => normalizeActorName(actor))),
+  const currentCastings = castings as { slot_id: number; upload_id: number }[];
+  const uploadIds = [
+    ...new Set(currentCastings.map(({ upload_id }) => upload_id)),
   ];
+
+  const { data: assignments, error: assignmentsError } =
+    uploadIds.length > 0
+      ? await admin
+          .from("assignments")
+          .select("id, slot_id, upload_id, role_name_raw, actor_name_raw")
+          .in("slot_id", slotIds)
+          .in("upload_id", uploadIds)
+      : { data: [] as CurrentAssignmentRow[], error: null };
+
+  if (assignmentsError) throw assignmentsError;
+
+  const { resolved, skippedCount } = selectCastingChangeTargets(
+    castingChanges,
+    {
+      slots: slotRows,
+      uploadIdBySlotId: new Map(
+        currentCastings.map(({ slot_id, upload_id }) => [slot_id, upload_id]),
+      ),
+      assignments: assignments as CurrentAssignmentRow[],
+    },
+  );
+
+  if (resolved.length === 0) return { targets: [], skippedCount };
+
+  // 대상이 확정된 변경의 새 배우만 등록한다
+  const actorNames = [...new Set(resolved.map(({ actor }) => actor))];
 
   const { error: actorUpsertError } = await admin.from("actors").upsert(
     actorNames.map((name) => ({ name })),
@@ -208,20 +238,20 @@ async function resolveCastingChangeTargets(
 
   if (actorSelectError) throw actorSelectError;
 
-  return buildCastingChangeTargets(castingChanges, {
-    slots: slotRows,
-    uploadIdBySlotId: new Map(
-      (castings as { slot_id: number; upload_id: number }[]).map(
-        ({ slot_id, upload_id }) => [slot_id, upload_id],
-      ),
-    ),
-    actorIdByName: new Map(
+  const targets = attachActorIds(
+    resolved,
+    new Map(
       (actors as { id: number; name: string }[]).map(({ id, name }) => [
         name,
         id,
       ]),
     ),
-  });
+  );
+
+  return {
+    targets,
+    skippedCount: skippedCount + resolved.length - targets.length,
+  };
 }
 
 async function resolveCancelledEventIds(
@@ -265,7 +295,11 @@ export async function applyCastingNotices(
     notices,
   }: { uploadId: number; showId: string; notices: CastingNotices },
 ) {
-  const [slotIds, eventIds, castingChanges] = await Promise.all([
+  const [
+    slotIds,
+    eventIds,
+    { targets: castingChanges, skippedCount: unresolvedCastingChangeCount },
+  ] = await Promise.all([
     resolveCancelledSlotIds(admin, showId, notices.cancelledSlots),
     resolveCancelledEventIds(admin, showId, notices.cancelledEvents),
     resolveCastingChangeTargets(admin, showId, notices.castingChanges),
@@ -279,6 +313,8 @@ export async function applyCastingNotices(
     return {
       cancelledSlotCount: 0,
       castingChangeCount: 0,
+      // 대상이 하나도 없어도 반영하지 못한 공지 건수는 알려 준다
+      skippedCastingChangeCount: unresolvedCastingChangeCount,
       cancelledEventCount: 0,
     };
   }
@@ -295,12 +331,15 @@ export async function applyCastingNotices(
   const counts = data as {
     cancelled_slots: number;
     casting_changes: number;
+    skipped_casting_changes?: number;
     cancelled_events: number;
   };
 
   return {
     cancelledSlotCount: counts.cancelled_slots,
     castingChangeCount: counts.casting_changes,
+    skippedCastingChangeCount:
+      unresolvedCastingChangeCount + (counts.skipped_casting_changes ?? 0),
     cancelledEventCount: counts.cancelled_events,
   };
 }

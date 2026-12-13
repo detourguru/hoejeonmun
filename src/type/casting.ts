@@ -174,6 +174,9 @@ export type ParsedCastingChange = {
   date: string;
   time: string;
   role: string;
+  // 공지에 인쇄된 기존 배우. 없으면 빈 문자열.
+  // 배포 직후 남아 있는 이전 형식 파싱 결과(24시간 보관)를 읽으려고 선택 필드로 둔다
+  previousActor?: string;
   actor: string;
   imageIndex: number;
 };
@@ -264,5 +267,7 @@ export type CastingBoardResult = {
   skipped: SkippedPerformance[];
   cancelledSlotCount: number;
   castingChangeCount: number;
+  // 대상 행을 특정하지 못했거나 저장 중 충돌로 반영하지 못한 캐스팅 변경 건수
+  skippedCastingChangeCount: number;
   cancelledEventCount: number;
 };

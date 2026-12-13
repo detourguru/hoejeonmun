@@ -19,6 +19,7 @@ import {
 } from "@/components/show/event-confirm-list";
 import {
   countIncludedNotices,
+  describeNoticeResult,
   NoticeDraft,
   toExcludedNotices,
   toNoticeDrafts,
@@ -302,15 +303,9 @@ export const CastingUploadButton = ({
 
     const data: CastingBoardResult = await saveResponse.json();
 
-    if (
-      data.cancelledSlotCount > 0 ||
-      data.castingChangeCount > 0 ||
-      data.cancelledEventCount > 0
-    ) {
-      toast.success(
-        `취소된 회차 ${data.cancelledSlotCount}개, 변경된 캐스팅 ${data.castingChangeCount}건, 취소된 이벤트 ${data.cancelledEventCount}건을 반영했어요.`,
-      );
-    }
+    const noticeMessage = describeNoticeResult(data);
+
+    if (noticeMessage) toast.success(noticeMessage);
 
     setResult(data);
     setParsed(null);

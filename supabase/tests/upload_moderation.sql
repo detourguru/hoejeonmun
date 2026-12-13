@@ -32,7 +32,18 @@ do $$ begin
   end if;
 end $$;
 
-select apply_casting_notices(101, '{}'::bigint[], '{}'::bigint[], '[{"upload_id":103,"slot_id":101,"role":"role","actor":"changed","actor_id":null}]'::jsonb);
+-- Legacy payload without assignment_id: must really change the single role row,
+-- so the restore check after deletion below is meaningful.
+do $$
+declare v_result jsonb;
+begin
+  v_result := apply_casting_notices(101, '{}'::bigint[], '{}'::bigint[], '[{"upload_id":103,"slot_id":101,"role":"role","actor":"changed","actor_id":null}]'::jsonb);
+  if (v_result->>'casting_changes')::int <> 1 then raise exception 'legacy payload not applied: %', v_result; end if;
+  if not exists(select 1 from assignments where upload_id=103 and actor_name_raw='changed')
+     or exists(select 1 from assignments where upload_id=103 and actor_name_raw='other') then
+    raise exception 'legacy payload did not change the row';
+  end if;
+end $$;
 
 select moderate_upload('00000000-0000-4000-8000-000000000001',101,false,true,'reason',array[101]::bigint[]);
 do $$ begin

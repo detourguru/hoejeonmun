@@ -523,12 +523,12 @@ describe("resolveRunWindow", () => {
     vi.useRealTimers();
   });
 
-  it("오픈런이 아니면 KOPIS 공연 기간을 YYYY-MM-DD로 바꿔 쓴다", () => {
+  it("오픈런이 아니면 KOPIS 공연 기간 앞뒤 31일을 유예로 둔다", () => {
     expect(
       resolveRunWindow(
-        show({ prfpdfrom: "2026.09.01", prfpdto: "2026.11.30" }),
+        show({ prfpdfrom: "2026.09.01", prfpdto: "2026.11.29" }),
       ),
-    ).toStrictEqual({ from: "2026-09-01", to: "2026-11-30" });
+    ).toStrictEqual({ from: "2026-08-01", to: "2026-12-30" });
   });
 
   it("오픈런은 공연 기간 대신 오늘 기준 앞뒤 3개월을 쓴다", () => {
@@ -655,7 +655,11 @@ describe("normalizePerformances", () => {
   it.each<[string, Partial<ParsedPerformance>, PerformanceSkipReason]>([
     ["날짜 형식이 틀리면", { date: "9/28" }, "invalid_date"],
     ["시각 형식이 틀리면", { time: "7시 30분" }, "invalid_time"],
-    ["공연 기간 밖이면", { date: "2026-12-01", weekday: "화" }, "out_of_range"],
+    [
+      "공연 기간과 유예 기간 밖이면",
+      { date: "2027-01-01", weekday: "금" },
+      "out_of_range",
+    ],
     ["적힌 요일이 실제 요일과 다르면", { weekday: "화" }, "weekday_mismatch"],
     ["남는 배우가 없으면", { casting: { 주인공: ["미정"] } }, "empty_casting"],
     ["없는 이미지 번호면", { imageIndex: 1 }, "invalid_image_index"],
@@ -675,6 +679,19 @@ describe("normalizePerformances", () => {
     expect(normalize([first, second])).toStrictEqual({
       performances: [first],
       skipped: [{ imageIndex: 0, raw: second, reason: "duplicate" }],
+    });
+  });
+
+  it("KOPIS 종료일 뒤로 연장된 회차도 유예 기간 안이면 남긴다", () => {
+    const raw = performance(
+      0,
+      { 주인공: ["정휘"] },
+      { date: "2026-12-06", weekday: "일" },
+    );
+
+    expect(normalize([raw])).toStrictEqual({
+      performances: [raw],
+      skipped: [],
     });
   });
 
@@ -758,12 +775,12 @@ describe("normalizeDateTags", () => {
       dateTag("프리뷰", "2026-09-29", "2026-09-28"),
     ],
     [
-      "공연 시작 전 날짜가 있으면",
-      dateTag("프리뷰", "2026-08-31", "2026-09-28"),
+      "공연 기간과 유예 기간 전 날짜가 있으면",
+      dateTag("프리뷰", "2026-07-31", "2026-09-28"),
     ],
     [
-      "공연 종료 뒤 날짜가 있으면",
-      dateTag("프리뷰", "2026-09-28", "2026-12-01"),
+      "공연 기간과 유예 기간 뒤 날짜가 있으면",
+      dateTag("프리뷰", "2026-09-28", "2027-01-01"),
     ],
     [
       "적힌 요일이 실제 요일과 다르면",
@@ -1018,11 +1035,11 @@ describe("normalizeEvents", () => {
     ],
     [
       "공연 시작 전에 끝나서 다른 공연 것으로 보이는",
-      { periodStart: "2026-08-01", periodEnd: "2026-08-31" },
+      { periodStart: "2026-07-01", periodEnd: "2026-07-31" },
     ],
     [
       "공연이 끝난 뒤에 시작해서 다른 공연 것으로 보이는",
-      { periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+      { periodStart: "2027-01-01", periodEnd: "2027-01-31" },
     ],
     ["없는 이미지에서 나온", { imageIndex: 1 }],
   ])("%s 이벤트는 저장하지 않는다", (_, overrides) => {
@@ -1108,7 +1125,7 @@ describe("normalizeCancelledSlots", () => {
   it.each<[string, Partial<ParsedCancelledSlot>]>([
     ["날짜를 읽지 못한", { date: "9/28" }],
     ["시각을 읽지 못한", { time: "7시 30분" }],
-    ["공연 기간 밖의", { date: "2026-12-01" }],
+    ["공연 기간과 유예 기간 밖의", { date: "2027-01-01" }],
     ["없는 이미지에서 나온", { imageIndex: 1 }],
   ])("%s 회차 취소는 반영하지 않는다", (_, overrides) => {
     expect(normalize([cancelled(overrides)])).toStrictEqual([]);
@@ -1132,6 +1149,7 @@ describe("normalizeCastingChanges", () => {
     date: "2026-09-28",
     time: "19:30",
     role: "주인공",
+    previousActor: "",
     actor: "김철수",
     imageIndex: 0,
     ...overrides,
@@ -1143,22 +1161,63 @@ describe("normalizeCastingChanges", () => {
     ).toStrictEqual([change({ role: "남자 주인공", actor: "김철수" })]);
   });
 
+  it("기존 배우 이름도 새 배우와 같은 규칙으로 띄어쓰기를 없앤다", () => {
+    const [result] = normalize([change({ previousActor: " 이 영희 " })]);
+
+    expect(result.previousActor).toBe("이영희");
+  });
+
+  it("기존 배우가 없는 이전 형식 결과는 기존 배우를 빈 문자열로 채운다", () => {
+    const legacy: ParsedCastingChange = change();
+    delete legacy.previousActor;
+
+    expect(normalize([legacy])).toStrictEqual([change({ previousActor: "" })]);
+  });
+
+  it("기존 배우가 '미정' 같은 표기면 기존 배우를 모르는 것으로 본다", () => {
+    expect(normalize([change({ previousActor: "미정" })])).toStrictEqual([
+      change({ previousActor: "" }),
+    ]);
+  });
+
   it.each<[string, Partial<ParsedCastingChange>]>([
     ["날짜를 읽지 못한", { date: "9/28" }],
     ["시각을 읽지 못한", { time: "7시 30분" }],
-    ["공연 기간 밖의", { date: "2026-12-01" }],
+    ["공연 기간과 유예 기간 밖의", { date: "2027-01-01" }],
     ["배역을 읽지 못한", { role: " " }],
     ["배우를 읽지 못한", { actor: " " }],
     ["배우가 '미정'인", { actor: "미정" }],
     ["없는 이미지에서 나온", { imageIndex: 1 }],
+    ["기존 배우와 새 배우가 같은", { previousActor: "김 철수" }],
   ])("%s 캐스팅 변경은 반영하지 않는다", (_, overrides) => {
     expect(normalize([change(overrides)])).toStrictEqual([]);
   });
 
-  it("같은 회차·같은 배역의 변경이 여러 번 읽히면 처음 것만 남긴다", () => {
+  it("같은 변경이 여러 번 읽히면 처음 것만 남긴다", () => {
     expect(
-      normalize([change({ actor: "김철수" }), change({ actor: "정휘" })]),
-    ).toStrictEqual([change({ actor: "김철수" })]);
+      normalize([
+        change({ previousActor: "이영희" }),
+        change({ previousActor: "이 영희", actor: "김 철수" }),
+      ]),
+    ).toStrictEqual([change({ previousActor: "이영희" })]);
+  });
+
+  it("같은 회차와 배역이라도 기존 배우가 다르면 앙상블 구성원별 변경으로 모두 남긴다", () => {
+    expect(
+      normalize([
+        change({ role: "코러스", previousActor: "가배우", actor: "나배우" }),
+        change({ role: "코러스", previousActor: "다배우", actor: "라배우" }),
+      ]),
+    ).toHaveLength(2);
+  });
+
+  it("같은 기존 배우에 새 배우가 서로 다르게 읽힌 충돌은 지우지 않고 남긴다", () => {
+    expect(
+      normalize([
+        change({ previousActor: "이영희", actor: "김철수" }),
+        change({ previousActor: "이영희", actor: "정휘" }),
+      ]),
+    ).toHaveLength(2);
   });
 
   it("같은 회차라도 배역이 다르면 각각의 변경으로 남긴다", () => {
@@ -1204,7 +1263,7 @@ describe("normalizeCancelledEvents", () => {
     ],
     [
       "공연 기간과 전혀 겹치지 않는",
-      { periodStart: "2026-12-01", periodEnd: "2026-12-07" },
+      { periodStart: "2027-01-01", periodEnd: "2027-01-07" },
     ],
     ["없는 이미지에서 나온", { imageIndex: 1 }],
   ])("%s 이벤트 취소는 반영하지 않는다", (_, overrides) => {

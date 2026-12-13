@@ -13,10 +13,11 @@ export const SITE_DESCRIPTION =
 
 export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
-export const CURRENT_UPDATE_ID = "2026-12-11";
-export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/11)]
-- 담은 회차 보호: 다른 사용자의 업로드가 삭제돼도 내 담은 회차는 그대로 유지돼요
-- 공연 등록 제한: 업로드가 제한된 계정은 공연 등록·수정도 함께 제한돼요`;
+export const CURRENT_UPDATE_ID = "2026-12-13";
+export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/13)]
+- 앙상블 캐스팅 변경: 공지에 적힌 구성원 한 명만 정확히 바꿔 반영해요
+- 배역 입력 시트 내리기: 입력 중에 손잡이를 끌어 내려 두고 다시 올려 이어서 입력할 수 있어요
+- 연장 공연 회차 읽기: KOPIS 종료일과 실제 일정이 달라도 가까운 회차는 읽어요`;
 
 const UPDATE_NOTICE_DAYS = 3;
 

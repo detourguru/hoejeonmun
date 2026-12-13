@@ -11,7 +11,7 @@ import {
   deleteSlotCasting,
   deleteSlotVariant,
 } from "@/app/(main)/show/[id]/actions";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet, INPUT_SHEET_SNAP } from "@/components/bottom-sheet";
 import { Input } from "@/components/ui/input";
 import { useLoginRedirect } from "@/hook/useLoginRedirect";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,12 @@ export const CorrectCastingButton = ({
         정정 제안
       </button>
 
-      <BottomSheet open={open} onOpenChange={setOpen} title="배역 정정 제안">
+      <BottomSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="배역 정정 제안"
+        {...INPUT_SHEET_SNAP}
+      >
         <div className="flex flex-col gap-4">
           <p className="text-text-muted text-center text-xs">
             이미지 근거 없이 텍스트로 바로 반영돼요. 배역 정정·추가·삭제는{" "}

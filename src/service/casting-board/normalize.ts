@@ -1,5 +1,6 @@
 import { normalizeActorName, splitActorNames } from "@/lib/actor-name";
 import {
+  addDays,
   addMonths,
   getToday,
   getWeekday,
@@ -189,14 +190,24 @@ export const isNextDay = (date: string, next: string) =>
   Date.parse(`${next}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`) ===
   MS_PER_DAY;
 
+const RUN_WINDOW_GRACE_DAYS = 31;
+
 export function resolveRunWindow(show: ShowDetail) {
-  if (show.openrun !== "Y")
-    return { from: toIsoDate(show.prfpdfrom), to: toIsoDate(show.prfpdto) };
-  else
+  if (show.openrun !== "Y") {
+    // KOPIS 공연 기간에 연장 일정이 늦게 반영될 수 있어 앞뒤 한 달까지는 읽는다
+    const from = new Date(`${toIsoDate(show.prfpdfrom)}T00:00:00Z`);
+    const to = new Date(`${toIsoDate(show.prfpdto)}T00:00:00Z`);
+
     return {
-      from: toInputDate(addMonths(getToday(), -3)),
-      to: toInputDate(addMonths(getToday(), 3)),
+      from: toInputDate(addDays(from, -RUN_WINDOW_GRACE_DAYS)),
+      to: toInputDate(addDays(to, RUN_WINDOW_GRACE_DAYS)),
     };
+  }
+
+  return {
+    from: toInputDate(addMonths(getToday(), -3)),
+    to: toInputDate(addMonths(getToday(), 3)),
+  };
 }
 
 export function parseCastNames(prfcast?: string): Set<string> {
@@ -815,6 +826,11 @@ export function normalizeCastingChanges(
     const time = change.time?.trim() ?? "";
     const role = normalizeName(change.role ?? "");
     const actor = normalizeActorName(change.actor ?? "");
+    const rawPreviousActor = normalizeActorName(change.previousActor ?? "");
+    // 미정 같은 표기는 기존 배우를 모르는 것과 같다
+    const previousActor = PLACEHOLDER_NAMES.has(rawPreviousActor.toLowerCase())
+      ? ""
+      : rawPreviousActor;
 
     const isValid =
       DATE_PATTERN.test(date) &&
@@ -826,16 +842,29 @@ export function normalizeCastingChanges(
       !PLACEHOLDER_NAMES.has(actor.toLowerCase()) &&
       Number.isInteger(change.imageIndex) &&
       change.imageIndex >= 0 &&
-      change.imageIndex < imageCount;
+      change.imageIndex < imageCount &&
+      // 기존 배우와 새 배우가 같으면 바뀌는 것이 없다
+      previousActor !== actor;
 
     if (!isValid) continue;
 
-    valid.push({ date, time, role, actor, imageIndex: change.imageIndex });
+    valid.push({
+      date,
+      time,
+      role,
+      previousActor,
+      actor,
+      imageIndex: change.imageIndex,
+    });
   }
 
+  // 앙상블처럼 한 배역에 구성원이 여럿이면 같은 회차와 배역에서 여러 건이 바뀔 수 있다.
+  // 같은 기존 배우에 새 배우가 서로 다르게 읽힌 충돌은 여기서 지우지 않고
+  // 확인 화면과 저장 대상 계산에서 처리한다
   return dedupeByKey(
     valid,
-    ({ date, time, role }) => `${slotKey(date, time)} ${role}`,
+    ({ date, time, role, previousActor, actor }) =>
+      `${slotKey(date, time)} ${role} ${previousActor} ${actor}`,
   );
 }
 

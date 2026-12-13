@@ -1,5 +1,9 @@
 import { normalizeActorName } from "@/lib/actor-name";
 import {
+  isApplicableCastingChange,
+  matchCastingChanges,
+} from "@/lib/casting-change-match";
+import {
   ParsedCancelledEvent,
   ParsedCancelledSlot,
   ParsedCastingChange,
@@ -17,9 +21,11 @@ type EventCandidate = {
 };
 
 export type CastingChangeTarget = {
+  assignment_id: number;
   slot_id: number;
   upload_id: number;
   role: string;
+  previous_actor: string;
   actor: string;
   actor_id: number;
 };
@@ -54,38 +60,80 @@ export const matchCancelledEventIds = (
     return match ? [match.id] : [];
   });
 
-export const buildCastingChangeTargets = (
+// 회차의 현재 캐스팅 업로드에 속한 assignment 행
+export type CurrentAssignmentRow = {
+  id: number;
+  slot_id: number;
+  upload_id: number;
+  role_name_raw: string;
+  actor_name_raw: string;
+};
+
+export type ResolvedCastingChange = Omit<CastingChangeTarget, "actor_id">;
+
+// 변경마다 바꿀 assignment 행을 하나로 정한다. 정하지 못한 변경은 건너뛴 건수로 센다
+export const selectCastingChangeTargets = (
   changes: ParsedCastingChange[],
   {
     slots,
     uploadIdBySlotId,
-    actorIdByName,
+    assignments,
   }: {
     slots: SlotRow[];
     uploadIdBySlotId: Map<number, number>;
-    actorIdByName: Map<string, number>;
+    assignments: CurrentAssignmentRow[];
   },
-): CastingChangeTarget[] => {
-  const slotIdByKey = new Map(
-    slots.map(({ id, date, time }) => [slotKey(date, time), id]),
-  );
+): { resolved: ResolvedCastingChange[]; skippedCount: number } => {
+  const slotById = new Map(slots.map((slot) => [slot.id, slot]));
 
-  return changes.flatMap(({ date, time, role, actor }) => {
-    const slotId = slotIdByKey.get(slotKey(date, time));
-    const uploadId =
-      slotId === undefined ? undefined : uploadIdBySlotId.get(slotId);
-    const actorId = actorIdByName.get(normalizeActorName(actor));
+  const rows = assignments.flatMap((assignment) => {
+    const slot = slotById.get(assignment.slot_id);
 
-    if (
-      slotId === undefined ||
-      uploadId === undefined ||
-      actorId === undefined
-    ) {
+    // 현재 캐스팅 업로드의 행만 교체 대상이 된다
+    if (!slot || uploadIdBySlotId.get(slot.id) !== assignment.upload_id) {
       return [];
     }
 
     return [
-      { slot_id: slotId, upload_id: uploadId, role, actor, actor_id: actorId },
+      {
+        date: slot.date,
+        time: slot.time,
+        role: assignment.role_name_raw,
+        actor: assignment.actor_name_raw,
+        assignment,
+      },
     ];
   });
+
+  const resolved = matchCastingChanges(changes, rows).flatMap(
+    ({ status, row }, index) => {
+      if (!row || !isApplicableCastingChange(status)) return [];
+
+      const { assignment } = row;
+
+      return [
+        {
+          assignment_id: assignment.id,
+          slot_id: assignment.slot_id,
+          upload_id: assignment.upload_id,
+          // 공지 문자열이 아니라 실제 행의 값을 넘겨 RPC가 같은 행인지 다시 확인하게 한다
+          role: assignment.role_name_raw,
+          previous_actor: assignment.actor_name_raw,
+          actor: normalizeActorName(changes[index].actor),
+        },
+      ];
+    },
+  );
+
+  return { resolved, skippedCount: changes.length - resolved.length };
 };
+
+export const attachActorIds = (
+  resolved: ResolvedCastingChange[],
+  actorIdByName: Map<string, number>,
+): CastingChangeTarget[] =>
+  resolved.flatMap((change) => {
+    const actorId = actorIdByName.get(normalizeActorName(change.actor));
+
+    return actorId === undefined ? [] : [{ ...change, actor_id: actorId }];
+  });

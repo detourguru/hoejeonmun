@@ -278,9 +278,15 @@ export const castingJsonSchema = {
             type: "string",
             description: "The role/character name being recast.",
           },
+          previousActor: {
+            type: "string",
+            description:
+              'The actor being replaced, as printed on the notice (e.g. the name on the left of an arrow like "A → B"). Empty string "" when the notice does not print who is being replaced. Never guess it from the regular casting.',
+          },
           actor: {
             type: "string",
-            description: "The new actor's name.",
+            description:
+              'The new actor\'s name (e.g. the name on the right of an arrow like "A → B").',
           },
           imageIndex: {
             type: "integer",
@@ -288,7 +294,14 @@ export const castingJsonSchema = {
               "0-based index of which image (in the order provided) this change was read from.",
           },
         },
-        required: ["date", "time", "role", "actor", "imageIndex"],
+        required: [
+          "date",
+          "time",
+          "role",
+          "previousActor",
+          "actor",
+          "imageIndex",
+        ],
       },
     },
     cancelledEvents: {
@@ -425,7 +438,11 @@ Event rules:
 
 Cancellation/change rules:
 - "cancelledSlots": one entry per already-scheduled performance date+time that the notice says will not take place at all. Resolve the year using the run above, like casting board dates. Do not use this for a scene/segment inside a performance not happening -- only for the whole performance being cancelled.
-- "castingChanges": one entry per {date, time, role, actor} where an already-scheduled performance's cast is being swapped. "role" is the character name, "actor" is the new actor's name. When several roles change for the same date+time, add one entry per role.
+- "castingChanges": one entry per {date, time, role, previousActor, actor} where an already-scheduled performance's cast is being swapped. "role" is the character name, "actor" is the new actor's name. When several roles change for the same date+time, add one entry per role.
+  - When the notice prints a swap as "A → B" (or "A -> B", "A ▶ B", etc.), put the name on the left of the arrow in "previousActor" and the name on the right in "actor".
+  - A role can be shared by several performers at once (e.g. an ensemble/chorus role). Even then, add one entry per replaced member: each entry's "previousActor" is the single member being replaced and "actor" is the single member replacing them. Never merge several members into one entry.
+  - When several members of the same role change for the same date+time, add a separate entry for each of them.
+  - When the notice does not print who is being replaced, set "previousActor" to "". Never guess it from the regular casting or from other dates.
 - "cancelledEvents": one entry per previously-announced perk/event that the notice says will no longer happen. Give its Korean title as printed/referenced, and your best-guess date range even if only approximately stated (use the same date for both when it ran a single day) -- this only needs to be good enough to match against what's already saved, not exact.
 - These notices sometimes give only a rough or partial date (e.g. referring to "this weekend's performance"); make your best guess resolving against the run above, same as other rules.
 
