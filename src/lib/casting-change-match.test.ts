@@ -177,6 +177,102 @@ describe("matchCastingChanges", () => {
     ).toStrictEqual(["ambiguous"]);
   });
 
+  describe("배역 이름을 잘못 읽은 공지", () => {
+    const yangju = row("오대석", "양쥬");
+    const kevin = row("최석진", "케빈");
+    const slot = [yangju, kevin];
+
+    it("같은 회차에서 기존 배우의 행이 하나뿐이면 그 행의 실제 배역으로 고른다", () => {
+      expect(
+        matchCastingChanges(
+          [change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" })],
+          slot,
+        ),
+      ).toStrictEqual([{ status: "apply_role_mismatch", row: yangju }]);
+    });
+
+    it("기존 배우의 행이 여럿이면 맞지 않는 항목으로 본다", () => {
+      expect(
+        statuses(
+          [change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" })],
+          [...slot, row("오대석", "기사")],
+        ),
+      ).toStrictEqual(["mismatch"]);
+    });
+
+    it("기존 배우의 행이 없으면 맞지 않는 항목으로 본다", () => {
+      expect(
+        statuses(
+          [change({ role: "앙쥬", previousActor: "없는배우", actor: "이석준" })],
+          slot,
+        ),
+      ).toStrictEqual(["mismatch"]);
+    });
+
+    it("공지에 기존 배우가 없으면 다른 배역으로 넘겨짚지 않는다", () => {
+      expect(
+        statuses([change({ role: "앙쥬", actor: "이석준" })], [yangju]),
+      ).toStrictEqual(["mismatch"]);
+    });
+
+    it("다른 회차의 기존 배우 행은 보지 않는다", () => {
+      expect(
+        statuses(
+          [change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" })],
+          [{ ...yangju, time: "19:00:00" }, kevin],
+        ),
+      ).toStrictEqual(["mismatch"]);
+    });
+
+    it("실제 배역의 다른 행에 새 배우가 이미 있으면 충돌로 본다", () => {
+      expect(
+        statuses(
+          [change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" })],
+          [...slot, row("이석준", "양쥬")],
+        ),
+      ).toStrictEqual(["conflict"]);
+    });
+
+    it("바른 배역 이름의 변경과 같은 행을 가리키면 둘 다 충돌로 본다", () => {
+      expect(
+        statuses(
+          [
+            change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" }),
+            change({ role: "양쥬", previousActor: "오대석", actor: "이석준" }),
+          ],
+          slot,
+        ),
+      ).toStrictEqual(["conflict", "conflict"]);
+    });
+
+    it("실제 배역 기준으로 연쇄 교체를 찾는다", () => {
+      expect(
+        statuses(
+          [
+            change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" }),
+            change({ role: "양쥬", previousActor: "이석준", actor: "박배우" }),
+          ],
+          [...slot, row("이석준", "양쥬")],
+        ),
+      ).toStrictEqual(["conflict", "conflict"]);
+    });
+
+    it("다른 배역의 변경과는 부딪히지 않는다", () => {
+      expect(
+        matchCastingChanges(
+          [
+            change({ role: "앙쥬", previousActor: "오대석", actor: "이석준" }),
+            change({ role: "케빈", previousActor: "최석진", actor: "박배우" }),
+          ],
+          slot,
+        ),
+      ).toStrictEqual([
+        { status: "apply_role_mismatch", row: yangju },
+        { status: "apply", row: kevin },
+      ]);
+    });
+  });
+
   it("다른 회차나 다른 배역의 변경은 서로 부딪히지 않는다", () => {
     expect(
       statuses(

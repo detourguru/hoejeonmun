@@ -219,4 +219,36 @@ describe("캐스팅 변경 표시", () => {
       "10/3 14:00 배역A 役 오타 배우 → 배우1",
     );
   });
+
+  it("공지 배역 이름을 잘못 읽었어도 기존 배우로 행이 정해지면 실제 배역으로 표시하고 포함한다", () => {
+    const [change] = castingDrafts(
+      [
+        castingChange({
+          role: "앙쥬",
+          previousActor: "오대석",
+          actor: "이석준",
+        }),
+      ],
+      [casting("오대석", "양쥬"), casting("최석진", "케빈")],
+    );
+
+    expect(change.include).toBe(true);
+    expect(describeNoticeNote(change)).toBe(
+      "공지 배역명이 현재 캐스팅과 달라요. 기존 배우가 일치하는 배역으로 적용해요.",
+    );
+    expect(describeNotice(change)).toBe("10/3 14:00 양쥬 役 오대석 → 이석준");
+  });
+
+  it("배역 이름도 기존 배우도 맞지 않으면 공지 배역 이름 그대로 두고 체크를 끈다", () => {
+    const [change] = castingDrafts(
+      [castingChange({ role: "앙쥬", actor: "이석준" })],
+      [casting("오대석", "양쥬")],
+    );
+
+    expect(change.include).toBe(false);
+    expect(describeNoticeNote(change)).toBe(
+      "현재 캐스팅과 맞지 않아 적용할 수 없어요.",
+    );
+    expect(describeNotice(change)).toBe("10/3 14:00 앙쥬 役 이석준");
+  });
 });

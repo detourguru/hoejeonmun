@@ -29,6 +29,8 @@ export type NoticeDraft = { index: number; include: boolean } & (
       kind: "castingChanges";
       item: ParsedCastingChange;
       previousActor?: string;
+      // 공지 배역 이름이 아닌 실제 배역으로 적용할 때 표시할 배역 이름
+      matchedRole?: string;
       status: CastingChangeStatus;
     }
   | { kind: "cancelledEvents"; item: ParsedCancelledEvent }
@@ -46,6 +48,8 @@ type CastingChangeNotes = Partial<Record<CastingChangeStatus, string>>;
 export const CASTING_CHANGE_NOTE: CastingChangeNotes = {
   apply_name_mismatch:
     "공지의 기존 배우가 현재 캐스팅과 달라요. 포함하면 현재 배우를 바꿔요.",
+  apply_role_mismatch:
+    "공지 배역명이 현재 캐스팅과 달라요. 기존 배우가 일치하는 배역으로 적용해요.",
   already_applied: "이미 반영된 변경이에요.",
   ambiguous:
     "바꿀 배우나 배역을 특정하지 못해 적용할 수 없어요. 직접 정정해 주세요.",
@@ -68,7 +72,9 @@ const toCastingChangeDrafts = (
   );
 
   return changes.map((item, index) => {
-    const { status } = matches[index];
+    const { status, row } = matches[index];
+    const matchedRole =
+      status === "apply_role_mismatch" && row ? row.role : undefined;
     // 공지에 인쇄된 기존 배우를 우선 표시한다.
     // 없을 때만 현재 캐스팅에서 새 배우가 아닌 배우가 정확히 한 명이면 그 배우로 추정한다
     const inferred = [
@@ -95,6 +101,7 @@ const toCastingChangeDrafts = (
       include: isApplicableCastingChange(status),
       status,
       ...(previousActor ? { previousActor } : {}),
+      ...(matchedRole ? { matchedRole } : {}),
     };
   });
 };
@@ -150,7 +157,7 @@ export const describeNotice = (draft: NoticeDraft) => {
     case "cancelledSlots":
       return `${toShortDate(draft.item.date)} ${draft.item.time}`;
     case "castingChanges":
-      return `${toShortDate(draft.item.date)} ${draft.item.time} ${draft.item.role} 役 ${draft.previousActor ? `${draft.previousActor} → ` : ""}${draft.item.actor}`;
+      return `${toShortDate(draft.item.date)} ${draft.item.time} ${draft.matchedRole ?? draft.item.role} 役 ${draft.previousActor ? `${draft.previousActor} → ` : ""}${draft.item.actor}`;
     case "cancelledEvents":
       return `${draft.item.title} ${toShortDate(draft.item.periodStart)}~${toShortDate(draft.item.periodEnd)}`;
   }

@@ -13,11 +13,9 @@ export const SITE_DESCRIPTION =
 
 export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
-export const CURRENT_UPDATE_ID = "2026-12-13";
-export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/13)]
-- 앙상블 캐스팅 변경: 공지에 적힌 구성원 한 명만 정확히 바꿔 반영해요
-- 배역 입력 시트 내리기: 입력 중에 손잡이를 끌어 내려 두고 다시 올려 이어서 입력할 수 있어요
-- 연장 공연 회차 읽기: KOPIS 종료일과 실제 일정이 달라도 가까운 회차는 읽어요`;
+export const CURRENT_UPDATE_ID = "2026-12-23";
+export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/23)]
+- 캐스팅 변경 배역 보정: 공지의 배역 이름을 잘못 읽어도 기존 배우가 한 명으로 특정되면 그 배우의 배역으로 반영해요`;
 
 const UPDATE_NOTICE_DAYS = 3;
 
