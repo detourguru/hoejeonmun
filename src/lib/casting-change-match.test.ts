@@ -203,7 +203,13 @@ describe("matchCastingChanges", () => {
     it("기존 배우의 행이 없으면 맞지 않는 항목으로 본다", () => {
       expect(
         statuses(
-          [change({ role: "앙쥬", previousActor: "없는배우", actor: "이석준" })],
+          [
+            change({
+              role: "앙쥬",
+              previousActor: "없는배우",
+              actor: "이석준",
+            }),
+          ],
           slot,
         ),
       ).toStrictEqual(["mismatch"]);
