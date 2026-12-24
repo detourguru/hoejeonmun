@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet, INPUT_SHEET_SNAP } from "@/components/bottom-sheet";
 import { ImageZoom } from "@/components/image-zoom";
 import {
   CastingConfirmList,
@@ -89,6 +89,7 @@ export const UploadConfirmSheet = ({
         if (!next) eventDetails.cancel();
       }}
       title="읽어낸 내용 확인"
+      {...INPUT_SHEET_SNAP}
     >
       <div className="flex flex-col gap-3">
         <div className="flex gap-1">

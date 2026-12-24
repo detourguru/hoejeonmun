@@ -8,6 +8,7 @@ import {
   FavoriteActorsPreview,
   FavoriteActorsPreviewLoading,
 } from "@/components/mypage/favorite-actors-preview";
+import { MyBugReportsLink } from "@/components/mypage/my-bug-reports-link";
 import {
   MyUploadsSection,
   MyUploadsSectionLoading,
@@ -66,6 +67,7 @@ export default async function Page() {
       </Suspense>
 
       <div className="border-border bg-surface divide-border divide-y overflow-hidden rounded-xl border">
+        <MyBugReportsLink />
         <DonateButton />
         <InstallGuideButton />
         <SignOutButton />

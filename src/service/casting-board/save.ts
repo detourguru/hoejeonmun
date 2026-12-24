@@ -52,7 +52,8 @@ type EventRow = {
   group_id: number;
   show_id: string;
   upload_id: number;
-  upload_image_id: number;
+  // 이벤트 직접 등록은 원본 이미지가 없어 null로 저장한다
+  upload_image_id: number | null;
   title: string;
   description: string | null;
   period_start: string;

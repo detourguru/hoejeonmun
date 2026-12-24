@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { getAppScrollContainer } from "@/lib/scroll";
+import {
+  DEFAULT_TODAY_SHOW_FILTER,
+  readTodayShowFilter,
+  type TodayShowFilter,
+  writeTodayShowFilter,
+} from "@/lib/today-show-filter";
 import type { TodayShowSlot } from "@/service/casting";
 import { LARGE_VENUE_SEAT_THRESHOLD } from "@/type/show";
 
@@ -42,13 +48,28 @@ export function TodayShowList({
   today: string;
   month: string;
 }) {
-  const [showAll, setShowAll] = useState(false);
-  const [showDaehakro, setShowDaehakro] = useState(true);
-  const [showLargeVenue, setShowLargeVenue] = useState(true);
+  // 서버와 첫 렌더는 기본값으로 맞추고(null), 저장된 체크 상태는 마운트 후에 복원한다
+  const [restoredFilter, setFilter] = useState<TodayShowFilter | null>(null);
+  const filterRestored = restoredFilter !== null;
+  const filter = restoredFilter ?? DEFAULT_TODAY_SHOW_FILTER;
   const restoredScrollRef = useRef(false);
+  const { showAll, showDaehakro, showLargeVenue } = filter;
 
   useEffect(() => {
-    if (restoredScrollRef.current) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilter(readTodayShowFilter(() => sessionStorage));
+  }, []);
+
+  const updateFilter = (next: Partial<TodayShowFilter>) => {
+    const updated = { ...filter, ...next };
+
+    setFilter(updated);
+    writeTodayShowFilter(() => sessionStorage, updated);
+  };
+
+  useEffect(() => {
+    // 체크 상태가 반영된 목록 높이에서 스크롤을 복원해야 한다
+    if (!filterRestored || restoredScrollRef.current) return;
 
     restoredScrollRef.current = true;
 
@@ -67,7 +88,7 @@ export function TodayShowList({
     requestAnimationFrame(() =>
       getAppScrollContainer()?.scrollTo(0, Number(saved)),
     );
-  }, []);
+  }, [filterRestored]);
 
   const saveScrollPosition = () => {
     try {
@@ -107,7 +128,7 @@ export function TodayShowList({
           <input
             type="checkbox"
             checked={showAll}
-            onChange={({ target }) => setShowAll(target.checked)}
+            onChange={({ target }) => updateFilter({ showAll: target.checked })}
           />
           지난 공연도 모두 보기
         </label>
@@ -117,7 +138,9 @@ export function TodayShowList({
             <input
               type="checkbox"
               checked={showDaehakro}
-              onChange={({ target }) => setShowDaehakro(target.checked)}
+              onChange={({ target }) =>
+                updateFilter({ showDaehakro: target.checked })
+              }
             />
             대학로
           </label>
@@ -126,7 +149,9 @@ export function TodayShowList({
             <input
               type="checkbox"
               checked={showLargeVenue}
-              onChange={({ target }) => setShowLargeVenue(target.checked)}
+              onChange={({ target }) =>
+                updateFilter({ showLargeVenue: target.checked })
+              }
             />
             대극장
           </label>

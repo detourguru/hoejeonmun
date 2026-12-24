@@ -1,13 +1,15 @@
 "use client";
 
 import { MessageSquareWarning } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { submitBugReport } from "@/app/(main)/actions";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet, INPUT_SHEET_SNAP } from "@/components/bottom-sheet";
 import { ImageZoom } from "@/components/image-zoom";
+import { MY_BUG_REPORTS_PATH } from "@/components/mypage/my-bug-reports-link";
 import { Textarea } from "@/components/ui/textarea";
 import { useLoginRedirect } from "@/hook/useLoginRedirect";
 import { cn } from "@/lib/utils";
@@ -185,8 +187,7 @@ export const BugReportButton = () => {
         open={open}
         onOpenChange={setOpen}
         title="문의 및 버그신고"
-        snapPoints={[0.8, 1]}
-        showSwipeHandle
+        {...INPUT_SHEET_SNAP}
       >
         <div
           className={cn(
@@ -260,6 +261,15 @@ export const BugReportButton = () => {
               취소
             </button>
           </div>
+
+          {/* 비로그인이면 proxy가 로그인 화면으로 보냈다가 돌아오게 한다 */}
+          <Link
+            href={MY_BUG_REPORTS_PATH}
+            onClick={() => setOpen(false)}
+            className="text-text-muted mx-auto text-[11px] underline underline-offset-2"
+          >
+            내 문의 내역 보기
+          </Link>
         </div>
       </BottomSheet>
     </>

@@ -169,7 +169,8 @@ export type ShowEvent = {
   sparseDates: boolean;
   slotIds: number[];
   uploadId: number;
-  uploadImageId: number;
+  // 이벤트 직접 등록은 원본 이미지가 없어 null이다
+  uploadImageId: number | null;
   edited: boolean;
 };
 
@@ -182,7 +183,7 @@ type EventRow = {
   period_end: string;
   sparse_dates: boolean;
   upload_id: number;
-  upload_image_id: number;
+  upload_image_id: number | null;
   edited: boolean;
 };
 
@@ -486,7 +487,11 @@ export async function getEventsWithReportStatus(
   const groupIds = [...new Set(events.map(({ groupId }) => groupId))];
   const uploadIds = [...new Set(events.map(({ uploadId }) => uploadId))];
   const uploadImageIds = [
-    ...new Set(events.map(({ uploadImageId }) => uploadImageId)),
+    ...new Set(
+      events.flatMap(({ uploadImageId }) =>
+        uploadImageId === null ? [] : [uploadImageId],
+      ),
+    ),
   ];
 
   const [
@@ -503,10 +508,13 @@ export async function getEventsWithReportStatus(
       .in("group_id", groupIds),
     getMyUploadIds(supabase, uploadIds),
     getIsAdmin(supabase),
-    admin
-      .from("upload_images")
-      .select("id, storage_path, purged_at")
-      .in("id", uploadImageIds),
+    // 전부 직접 등록한 이벤트면 조회할 이미지가 없다
+    uploadImageIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : admin
+          .from("upload_images")
+          .select("id, storage_path, purged_at")
+          .in("id", uploadImageIds),
   ]);
 
   if (imagesError) throw imagesError;
@@ -540,8 +548,12 @@ export async function getEventsWithReportStatus(
     ...event,
     reported: reportedEventIds.has(event.id),
     bookmarked: bookmarkedGroupIds.has(event.groupId),
-    imageUrl: imageUrlById.get(event.uploadImageId) ?? null,
-    purgedImage: purgedImageIds.has(event.uploadImageId),
+    imageUrl:
+      event.uploadImageId === null
+        ? null
+        : (imageUrlById.get(event.uploadImageId) ?? null),
+    purgedImage:
+      event.uploadImageId !== null && purgedImageIds.has(event.uploadImageId),
     isMine: myUploadIds.has(event.uploadId),
     canDelete: isAdmin || myUploadIds.has(event.uploadId),
   }));

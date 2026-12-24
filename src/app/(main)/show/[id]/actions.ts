@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
+import { ManualEventInput, validateManualEvent } from "@/lib/manual-event";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getActionAuth } from "@/service/action-auth";
@@ -10,6 +11,7 @@ import { getIsAdmin } from "@/service/admin";
 import { CASTING_FEED_CACHE_TAG, showCastTag } from "@/service/casting";
 import { computeEventSlotIds } from "@/service/casting-board";
 import { ManualCastingRole, saveManualCasting } from "@/service/manual-casting";
+import { saveManualEvent } from "@/service/manual-event";
 import {
   canManageUpload,
   getRequester,
@@ -23,6 +25,7 @@ import {
 import {
   CASTING_BOARD_BUCKET,
   EventSlotException,
+  ExistingEvent,
   SLOT_VARIANT_MAX_LENGTH,
 } from "@/type/casting";
 
@@ -1226,6 +1229,71 @@ export async function submitManualCasting(
     updateTag(CASTING_FEED_CACHE_TAG);
 
     return { ok: true, slotCount };
+  } catch (error) {
+    console.error(error);
+
+    return { ok: false, message: "잠시 후 다시 시도해 주세요." };
+  }
+}
+
+const manualEventInputSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+});
+const replacesGroupIdSchema = positiveIdSchema.nullable().optional();
+
+export type SubmitManualEventResult =
+  { ok: true } | { ok: false; message: string; overlapping?: ExistingEvent[] };
+
+// 이미지 없이 이벤트를 직접 등록한다. 권한 검사는 회차 직접 등록과 같다.
+// replacesGroupId: undefined는 아직 고르지 않음, null은 따로 있는 이벤트로 고름
+export async function submitManualEvent(
+  showId: string,
+  input: ManualEventInput,
+  replacesGroupId?: number | null,
+): Promise<SubmitManualEventResult> {
+  if (
+    !showIdSchema.safeParse(showId).success ||
+    !manualEventInputSchema.safeParse(input).success ||
+    !replacesGroupIdSchema.safeParse(replacesGroupId).success
+  ) {
+    return { ok: false, message: "이벤트 정보를 확인해 주세요." };
+  }
+
+  const { userId } = await getActionAuth();
+
+  if (!userId) return { ok: false, message: "로그인이 필요해요." };
+
+  if (await isUploadBanned(userId))
+    return { ok: false, message: UPLOAD_BANNED_MESSAGE };
+
+  const validated = validateManualEvent(input);
+
+  if (!validated.ok) return { ok: false, message: validated.message };
+
+  try {
+    const result = await saveManualEvent({
+      showId,
+      userId,
+      event: validated.value,
+      replacesGroupId,
+    });
+
+    if (result.status === "confirm") {
+      return {
+        ok: false,
+        message:
+          "기간이 겹치는 이벤트가 이미 있어요. 같은 이벤트인지 골라 주세요.",
+        overlapping: result.overlapping,
+      };
+    }
+
+    revalidatePath(`/show/${showId}`);
+    updateTag(CASTING_FEED_CACHE_TAG);
+
+    return { ok: true };
   } catch (error) {
     console.error(error);
 

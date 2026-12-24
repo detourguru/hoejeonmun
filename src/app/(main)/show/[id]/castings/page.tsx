@@ -6,6 +6,7 @@ import { CastingViews } from "@/components/casting/casting-views";
 import { SlotCard } from "@/components/casting/slot-card";
 import { CastingUploadButton } from "@/components/show/casting-upload-button";
 import { ManualCastingButton } from "@/components/show/manual-casting-button";
+import { ManualEventButton } from "@/components/show/manual-event-button";
 import { SLOT_COLOR } from "@/lib/color";
 import {
   getCalendarCells,
@@ -214,6 +215,10 @@ export default async function Page({ params, searchParams }: Props) {
           isLoggedIn={Boolean(auth.data?.claims)}
         />
         <ManualCastingButton
+          showId={id}
+          isLoggedIn={Boolean(auth.data?.claims)}
+        />
+        <ManualEventButton
           showId={id}
           isLoggedIn={Boolean(auth.data?.claims)}
         />

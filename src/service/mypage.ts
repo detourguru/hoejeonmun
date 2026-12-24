@@ -1,3 +1,9 @@
+import {
+  MY_BUG_REPORT_COLUMNS,
+  MyBugReport,
+  MyBugReportRow,
+  toMyBugReports,
+} from "@/lib/my-bug-report";
 import type { AdminClient } from "@/lib/supabase/admin";
 import { selectAllRows } from "@/lib/supabase/select-all";
 import { createClient } from "@/lib/supabase/server";
@@ -60,6 +66,22 @@ export async function getMyUploads(userId: string): Promise<MyUpload[]> {
   );
 
   return toMyUploads(rows);
+}
+
+// 본인 행만 읽는 RLS("read own bug reports")가 걸린 일반 클라이언트로 읽는다
+export async function getMyBugReports(userId: string): Promise<MyBugReport[]> {
+  const supabase = await createClient();
+  const rows = await selectAllRows<MyBugReportRow>((from, to) =>
+    supabase
+      .from("bug_reports")
+      .select(MY_BUG_REPORT_COLUMNS)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to),
+  );
+
+  return toMyBugReports(rows, process.env.GITHUB_REPOSITORY);
 }
 
 // 미리보기용. 하나 더 가져와서 더 있는지만 판단한다
@@ -249,7 +271,7 @@ export async function getMyEvents(
     period_end: string;
     sparse_dates: boolean;
     upload_id: number;
-    upload_image_id: number;
+    upload_image_id: number | null;
     edited: boolean;
   }[];
 
