@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { decideSheetSnapPoint, readClientY } from "./sheet-snap";
+import {
+  decideSheetSnapPoint,
+  isSheetLowered,
+  readClientY,
+} from "./sheet-snap";
 
-const LOWERED = 0.25;
+// 손잡이만 보이는 높이(px)
+const LOWERED = 40;
 const RAISED = 1;
 const VIEWPORT_HEIGHT = 800;
 
@@ -46,6 +51,17 @@ describe("decideSheetSnapPoint", () => {
     expect(decide(RAISED, RAISED, 24)).toBe(RAISED);
     expect(decide(LOWERED, LOWERED, -24)).toBe(LOWERED);
     expect(decide(RAISED, null, 0)).toBeNull();
+  });
+});
+
+describe("isSheetLowered", () => {
+  it("손잡이만 보이는 낮은 위치에 있으면 true", () => {
+    expect(isSheetLowered({ current: LOWERED, lowered: LOWERED })).toBe(true);
+  });
+
+  it("높은 위치에 있거나 위치가 없으면 false", () => {
+    expect(isSheetLowered({ current: RAISED, lowered: LOWERED })).toBe(false);
+    expect(isSheetLowered({ current: null, lowered: LOWERED })).toBe(false);
   });
 });
 

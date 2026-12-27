@@ -15,7 +15,7 @@ export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
 export const CURRENT_UPDATE_ID = "2026-12-27";
 export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/27)]
-- 창 내려 두기 개선: 입력 창을 조금만 아래로 끌어도 내려간 채 고정되고, 조금만 위로 끌면 다시 올라와요`;
+- 창 내려 두기 개선: 입력 창 손잡이를 조금만 아래로 끌면 손잡이만 남기고 내려가요. 내려 둔 동안 뒤 화면을 스크롤하고 눌러 볼 수 있고, 손잡이를 조금만 위로 끌면 다시 올라와요`;
 
 const UPDATE_NOTICE_DAYS = 3;
 

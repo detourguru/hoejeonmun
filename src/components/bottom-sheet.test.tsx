@@ -92,8 +92,9 @@ const renderInputSheet = (open = true) =>
   );
 
 describe("INPUT_SHEET_SNAP", () => {
-  it("화면의 25퍼센트쯤 낮은 위치와 입력하기 좋은 높은 위치를 두고, 높은 위치에서 시작한다", () => {
-    expect(INPUT_SHEET_SNAP.snapPoints).toEqual([0.25, 1]);
+  it("손잡이만 보이는 40px 낮은 위치와 입력하기 좋은 높은 위치를 두고, 높은 위치에서 시작한다", () => {
+    // Base UI는 1보다 큰 숫자를 px로 읽는다
+    expect(INPUT_SHEET_SNAP.snapPoints).toEqual([40, 1]);
     expect(INPUT_SHEET_SNAP.defaultSnapPoint).toBe(RAISED);
     expect(INPUT_SHEET_SNAP.showSwipeHandle).toBe(true);
   });
@@ -107,6 +108,37 @@ describe("BottomSheet", () => {
       snapPoints: INPUT_SHEET_SNAP.snapPoints,
       snapPoint: RAISED,
       showSwipeHandle: true,
+      modal: true,
+      disablePointerDismissal: false,
+    });
+  });
+
+  it("내려 둔 동안에는 modal을 풀고 바깥을 눌러도 닫히지 않게 하며, 다시 올리면 modal로 돌아간다", () => {
+    renderInputSheet();
+
+    release(RAISED, START_Y + 25);
+    expect(lastDrawer()).toMatchObject({
+      snapPoint: LOWERED,
+      modal: false,
+      disablePointerDismissal: true,
+    });
+
+    release(LOWERED, START_Y - 25);
+    expect(lastDrawer()).toMatchObject({
+      snapPoint: RAISED,
+      modal: true,
+      disablePointerDismissal: false,
+    });
+  });
+
+  it("닫힘 제안을 막고 내려 둔 경우에도 modal을 푼다", () => {
+    renderInputSheet();
+
+    release(null, START_Y + 10);
+    expect(lastDrawer()).toMatchObject({
+      snapPoint: LOWERED,
+      modal: false,
+      disablePointerDismissal: true,
     });
   });
 
@@ -192,6 +224,8 @@ describe("BottomSheet", () => {
       defaultSnapPoint: undefined,
       onSnapPointChange: undefined,
       showSwipeHandle: false,
+      modal: true,
+      disablePointerDismissal: false,
     });
   });
 });
