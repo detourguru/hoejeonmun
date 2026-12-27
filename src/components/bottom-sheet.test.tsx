@@ -1,8 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BottomSheet, INPUT_SHEET_SNAP } from "./bottom-sheet";
+
+type SnapPointChange = (
+  snapPoint: number | string | null,
+  eventDetails: { event: unknown; cancel: () => void },
+) => void;
 
 const drawerProps = vi.hoisted(() => [] as Record<string, unknown>[]);
 
@@ -15,8 +26,16 @@ vi.mock("@/components/ui/drawer", () => ({
 
     return <div>{children}</div>;
   },
-  DrawerContent: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+  DrawerContent: ({
+    children,
+    onPointerDownCapture,
+  }: {
+    children: React.ReactNode;
+    onPointerDownCapture?: React.PointerEventHandler;
+  }) => (
+    <div data-testid="sheet" onPointerDownCapture={onPointerDownCapture}>
+      {children}
+    </div>
   ),
   DrawerHeader: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
@@ -34,35 +53,130 @@ afterEach(() => {
   drawerProps.length = 0;
 });
 
-describe("INPUT_SHEET_SNAP", () => {
-  it("아래로 내려 둘 낮은 위치와 입력하기 좋은 높은 위치를 두고, 높은 위치에서 시작한다", () => {
-    const [lowered, raised] = INPUT_SHEET_SNAP.snapPoints;
+const [LOWERED, RAISED] = INPUT_SHEET_SNAP.snapPoints;
 
-    expect(INPUT_SHEET_SNAP.snapPoints).toHaveLength(2);
-    expect(lowered).toBeLessThan(raised);
-    expect(INPUT_SHEET_SNAP.defaultSnapPoint).toBe(raised);
+const lastDrawer = () =>
+  drawerProps.at(-1) as {
+    snapPoint: number | string | null;
+    onSnapPointChange: SnapPointChange;
+  };
+
+// 시트를 START_Y에서 눌러 endY에서 놓았을 때 Base UI가 proposed를 제안한 상황을 흉내 낸다
+const START_Y = 300;
+
+const release = (proposed: number | null, endY: number | null) => {
+  fireEvent.pointerDown(screen.getByTestId("sheet"), { clientY: START_Y });
+
+  const cancel = vi.fn();
+
+  act(() => {
+    lastDrawer().onSnapPointChange(proposed, {
+      event: endY === null ? { key: "Escape" } : { clientY: endY },
+      cancel,
+    });
+  });
+
+  return cancel;
+};
+
+const renderInputSheet = (open = true) =>
+  render(
+    <BottomSheet
+      open={open}
+      onOpenChange={() => {}}
+      title="입력"
+      {...INPUT_SHEET_SNAP}
+    >
+      내용
+    </BottomSheet>,
+  );
+
+describe("INPUT_SHEET_SNAP", () => {
+  it("화면의 25퍼센트쯤 낮은 위치와 입력하기 좋은 높은 위치를 두고, 높은 위치에서 시작한다", () => {
+    expect(INPUT_SHEET_SNAP.snapPoints).toEqual([0.25, 1]);
+    expect(INPUT_SHEET_SNAP.defaultSnapPoint).toBe(RAISED);
     expect(INPUT_SHEET_SNAP.showSwipeHandle).toBe(true);
   });
 });
 
 describe("BottomSheet", () => {
-  it("snap point와 시작 위치, 손잡이 표시를 Drawer에 그대로 넘긴다", () => {
-    render(
+  it("snap point를 직접 들고 높은 위치에서 연다", () => {
+    renderInputSheet();
+
+    expect(drawerProps.at(-1)).toMatchObject({
+      snapPoints: INPUT_SHEET_SNAP.snapPoints,
+      snapPoint: RAISED,
+      showSwipeHandle: true,
+    });
+  });
+
+  it("조금만 끌어 내려도 낮은 위치에 고정되고, 조금만 올려도 높은 위치로 올라온다", () => {
+    renderInputSheet();
+
+    release(RAISED, START_Y + 25);
+    expect(lastDrawer().snapPoint).toBe(LOWERED);
+
+    release(LOWERED, START_Y - 25);
+    expect(lastDrawer().snapPoint).toBe(RAISED);
+  });
+
+  it("높은 위치에서 닫힘이 제안돼도 화면 절반 이하로 끌었으면 닫지 않고 내려 둔다", () => {
+    renderInputSheet();
+
+    const cancel = release(null, START_Y + 100);
+
+    expect(cancel).toHaveBeenCalled();
+    expect(lastDrawer().snapPoint).toBe(LOWERED);
+  });
+
+  it("화면 절반을 넘게 끌어 내리면 닫힘 제안을 막지 않는다", () => {
+    renderInputSheet();
+
+    const cancel = release(null, START_Y + window.innerHeight / 2 + 1);
+
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it("낮은 위치에서 다시 끌어 내리면 닫힘 제안을 막지 않는다", () => {
+    renderInputSheet();
+
+    release(RAISED, START_Y + 25);
+
+    const cancel = release(null, START_Y + 60);
+
+    expect(cancel).not.toHaveBeenCalled();
+    expect(lastDrawer().snapPoint).toBe(LOWERED);
+  });
+
+  it("좌표가 없는 이벤트는 끈 거리 없이 보고 제안을 따른다", () => {
+    renderInputSheet();
+
+    release(LOWERED, null);
+
+    expect(lastDrawer().snapPoint).toBe(LOWERED);
+  });
+
+  it("내려 둔 채 닫았다 다시 열면 높은 위치에서 시작한다", () => {
+    const { rerender } = renderInputSheet();
+
+    release(RAISED, START_Y + 25);
+    expect(lastDrawer().snapPoint).toBe(LOWERED);
+
+    const sheet = (open: boolean) => (
       <BottomSheet
-        open
+        open={open}
         onOpenChange={() => {}}
         title="입력"
         {...INPUT_SHEET_SNAP}
       >
         내용
-      </BottomSheet>,
+      </BottomSheet>
     );
 
-    expect(drawerProps.at(-1)).toMatchObject({
-      snapPoints: INPUT_SHEET_SNAP.snapPoints,
-      defaultSnapPoint: INPUT_SHEET_SNAP.defaultSnapPoint,
-      showSwipeHandle: true,
-    });
+    rerender(sheet(false));
+    rerender(sheet(true));
+
+    expect(lastDrawer().snapPoint).toBe(RAISED);
   });
 
   it("snap point를 주지 않은 시트는 기존처럼 snap point 없이 연다", () => {
@@ -74,7 +188,9 @@ describe("BottomSheet", () => {
 
     expect(drawerProps.at(-1)).toMatchObject({
       snapPoints: undefined,
+      snapPoint: undefined,
       defaultSnapPoint: undefined,
+      onSnapPointChange: undefined,
       showSwipeHandle: false,
     });
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useRef, useState } from "react";
 
 import {
   Drawer,
@@ -9,14 +9,19 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { decideSheetSnapPoint, readClientY } from "@/lib/sheet-snap";
 
 import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 
 type SnapPoints = NonNullable<DrawerPrimitive.Root.Props["snapPoints"]>;
+type SnapPointChangeHandler = NonNullable<
+  DrawerPrimitive.Root.Props["onSnapPointChange"]
+>;
 
 // 배역 입력 시트: 입력 도중 손잡이를 끌어 아래로 내려 두고 화면을 본 뒤 다시 올려 이어서 입력한다.
-// 입력 상태는 시트를 여는 컴포넌트가 들고 있어 내려 둬도 유지된다
-const INPUT_SHEET_LOWERED_SNAP_POINT = 0.3;
+// 입력 상태는 시트를 여는 컴포넌트가 들고 있어 내려 둬도 유지된다.
+// 조금만 끌어도 위치가 바뀌도록 BottomSheet가 끈 거리로 직접 판정한다(src/lib/sheet-snap.ts)
+const INPUT_SHEET_LOWERED_SNAP_POINT = 0.25;
 const INPUT_SHEET_RAISED_SNAP_POINT = 1;
 
 export const INPUT_SHEET_SNAP = {
@@ -48,26 +53,80 @@ export const BottomSheet = ({
   snapPoints?: DrawerPrimitive.Root.Props["snapPoints"];
   defaultSnapPoint?: DrawerPrimitive.Root.Props["defaultSnapPoint"];
   showSwipeHandle?: boolean;
-}) => (
-  <Drawer
-    open={open}
-    onOpenChange={onOpenChange}
-    snapPoints={snapPoints}
-    defaultSnapPoint={defaultSnapPoint}
-    showSwipeHandle={showSwipeHandle}
-  >
-    <DrawerContent className="border-border bg-surface text-text">
-      <div className="mx-auto flex min-h-0 w-full flex-1 flex-col sm:max-w-sm">
-        <DrawerHeader>
-          <DrawerTitle className="text-text">{title}</DrawerTitle>
-        </DrawerHeader>
+}) => {
+  const hasSnapPoints = snapPoints != null && snapPoints.length > 0;
+  const initialSnapPoint = defaultSnapPoint ?? snapPoints?.[0] ?? null;
+  const [snapPoint, setSnapPoint] = useState(initialSnapPoint);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const dragStartYRef = useRef<number | null>(null);
 
-        <div className="text-text flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 text-sm">
-          {children}
+  // 닫았다 다시 열면 내려 뒀던 위치가 아니라 처음 위치에서 시작한다
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setSnapPoint(initialSnapPoint);
+  }
+
+  const handleSnapPointChange: SnapPointChangeHandler = (
+    proposed,
+    eventDetails,
+  ) => {
+    const startY = dragStartYRef.current;
+    const endY = readClientY(eventDetails.event);
+    const deltaY = startY !== null && endY !== null ? endY - startY : 0;
+
+    dragStartYRef.current = null;
+
+    const next =
+      snapPoints && snapPoints.length >= 2
+        ? decideSheetSnapPoint({
+            current: snapPoint,
+            proposed,
+            deltaY,
+            viewportHeight: window.innerHeight,
+            lowered: snapPoints[0],
+            raised: snapPoints[snapPoints.length - 1],
+          })
+        : proposed;
+
+    // 닫힘 제안 대신 낮은 위치에 내려 둘 때는 닫힘 애니메이션이 시작되지 않게 막는다
+    if (proposed === null && next !== null) eventDetails.cancel();
+
+    // 닫힘을 받으면 위치는 그대로 두고 닫을지는 onOpenChange가 기존대로 정한다
+    if (next !== null) setSnapPoint(next);
+  };
+
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      snapPoints={snapPoints}
+      defaultSnapPoint={defaultSnapPoint}
+      snapPoint={hasSnapPoints ? snapPoint : undefined}
+      onSnapPointChange={hasSnapPoints ? handleSnapPointChange : undefined}
+      showSwipeHandle={showSwipeHandle}
+    >
+      <DrawerContent
+        className="border-border bg-surface text-text"
+        onPointerDownCapture={
+          hasSnapPoints
+            ? (event) => {
+                dragStartYRef.current = event.clientY;
+              }
+            : undefined
+        }
+      >
+        <div className="mx-auto flex min-h-0 w-full flex-1 flex-col sm:max-w-sm">
+          <DrawerHeader>
+            <DrawerTitle className="text-text">{title}</DrawerTitle>
+          </DrawerHeader>
+
+          <div className="text-text flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 text-sm">
+            {children}
+          </div>
+
+          {footer && <DrawerFooter>{footer}</DrawerFooter>}
         </div>
-
-        {footer && <DrawerFooter>{footer}</DrawerFooter>}
-      </div>
-    </DrawerContent>
-  </Drawer>
-);
+      </DrawerContent>
+    </Drawer>
+  );
+};
