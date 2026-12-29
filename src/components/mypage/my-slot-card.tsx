@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { MySlotButton } from "@/components/casting/my-slot-button";
 import { getWeekday } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import type { MySlot } from "@/service/mypage";
 
 export const MySlotCard = ({
@@ -13,16 +14,32 @@ export const MySlotCard = ({
   showDate?: boolean;
   readOnly?: boolean;
 }) => (
-  <li className="border-border bg-surface relative flex flex-col gap-2 rounded-lg border p-3">
+  <li
+    className={cn(
+      "border-border relative flex flex-col gap-2 rounded-lg border p-3",
+      slot.cancelled ? "bg-sub border-dashed" : "bg-surface",
+    )}
+  >
     <Link
       href={`/show/${slot.showId}/castings`}
       className="absolute inset-0"
-      aria-label={`${slot.showName} ${slot.time}`}
+      aria-label={`${slot.cancelled ? "취소된 회차 " : ""}${slot.showName} ${slot.time}`}
     />
 
     <div className="flex items-start justify-between gap-2">
       <div>
-        <p className="text-text text-xs font-bold">
+        {slot.cancelled && (
+          <span className="border-border text-text-muted mb-1 inline-block rounded border px-1 text-[10px] font-bold">
+            취소된 회차
+          </span>
+        )}
+
+        <p
+          className={cn(
+            "text-xs font-bold",
+            slot.cancelled ? "text-text-muted" : "text-text",
+          )}
+        >
           {showDate && (
             <span className="text-text-muted">
               {slot.date.slice(5).replace("-", ".")}({getWeekday(slot.date)}
@@ -32,7 +49,14 @@ export const MySlotCard = ({
           {slot.time}
         </p>
 
-        <p className="text-text text-sm">{slot.showName}</p>
+        <p
+          className={cn(
+            "text-sm",
+            slot.cancelled ? "text-text-muted line-through" : "text-text",
+          )}
+        >
+          {slot.showName}
+        </p>
       </div>
 
       {!readOnly && (

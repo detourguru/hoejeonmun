@@ -14,6 +14,7 @@ import {
   parseMonth,
   toMonth,
 } from "@/lib/date";
+import { toMyCalendarSlot } from "@/lib/my-slot-calendar";
 import { createClient } from "@/lib/supabase/server";
 import {
   displayActorName,
@@ -68,14 +69,7 @@ async function MineSection({ userId, monthDate, view }: SectionProps) {
       initialView={view}
       cells={getCalendarCells(monthDate)}
       myEvents={events}
-      mySlots={slots.map((slot) => ({
-        id: slot.id,
-        date: slot.date,
-        time: slot.time,
-        showId: slot.showId,
-        label: slot.showName,
-        colorClass: SLOT_COLOR,
-      }))}
+      mySlots={slots.map(toMyCalendarSlot)}
       myPanels={Object.fromEntries(
         slots.map((slot) => [
           slot.id,

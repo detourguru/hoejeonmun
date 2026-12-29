@@ -27,13 +27,16 @@ export const MyScheduleCalendar = ({
   myListItems: Record<number, ReactNode>;
   runtimeByShowId: Record<string, number | null>;
 }) => {
+  // 취소된 회차는 보러 가지 않으니 다른 회차와 겹친다고 표시하지 않는다
   const overlappingIds = findOverlappingSlotIds(
-    mySlots.map(({ id, date, time, showId }) => ({
-      id,
-      date,
-      time,
-      showId: showId ?? "",
-    })),
+    mySlots
+      .filter(({ cancelled }) => !cancelled)
+      .map(({ id, date, time, showId }) => ({
+        id,
+        date,
+        time,
+        showId: showId ?? "",
+      })),
     runtimeByShowId,
   );
 

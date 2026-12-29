@@ -13,9 +13,9 @@ export const SITE_DESCRIPTION =
 
 export const GA_MEASUREMENT_ID = "G-4LSMECET6C";
 
-export const CURRENT_UPDATE_ID = "2026-12-27";
-export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/27)]
-- 창 내려 두기 개선: 입력 창 손잡이를 조금만 아래로 끌면 손잡이만 남기고 내려가요. 내려 둔 동안 뒤 화면을 스크롤하고 눌러 볼 수 있고, 손잡이를 조금만 위로 끌면 다시 올라와요`;
+export const CURRENT_UPDATE_ID = "2026-12-29";
+export const UPDATE_NOTICE_MESSAGE = `🎉 [업데이트 안내 (12/29)]
+- 취소된 회차 표시: 담아둔 회차가 공연 취소로 취소되면 내 공연 달력에서 사라지지 않고 회색으로 남아 [취소] 표시가 붙어요. 필요 없으면 그대로 담기를 해제할 수 있어요`;
 
 const UPDATE_NOTICE_DAYS = 3;
 

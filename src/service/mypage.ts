@@ -152,10 +152,13 @@ export type MySlot = {
   date: string;
   // HH:mm
   time: string;
+  // 공연 취소 공지로 취소된 회차. 담아둔 기록은 남아 있어 달력에 회색으로 보여 준다
+  cancelled: boolean;
   casting: { role: string; actor: string; actorId: number | null }[];
 };
 
 // 담아둔 회차 중 보고 있는 달과 겹치는 것만 조회
+// slot_castings는 취소 회차를 빼므로 slots를 기준으로 읽고 캐스팅은 따로 붙인다
 export async function getMySlots(
   userId: string,
   start: string,
@@ -175,52 +178,83 @@ export async function getMySlots(
 
   if (slotIds.length === 0) return [];
 
-  const { data, error } = await supabase
-    .from("slot_castings")
-    .select(
-      "slot_id, show_id, date, time, role_name_raw, actor_name_raw, actor_id, assignment_id, role_order",
-    )
-    .in("slot_id", slotIds)
+  const { data: slotData, error: slotsError } = await supabase
+    .from("slots")
+    .select("id, show_id, date, time, cancelled_at")
+    .in("id", slotIds)
     .gte("date", start)
     .lte("date", end)
     .order("date")
     .order("time")
-    .order("role_order")
-    .order("assignment_id");
+    .order("id");
 
-  if (error) throw error;
+  if (slotsError) throw slotsError;
 
-  const rows = data as {
-    slot_id: number;
+  const slotRows = slotData as {
+    id: number;
     show_id: string;
     date: string;
     time: string;
-    role_name_raw: string;
-    actor_name_raw: string;
-    actor_id: number | null;
+    cancelled_at: string | null;
   }[];
 
-  const slotsById = new Map<number, MySlot>();
+  const activeSlotIds = slotRows
+    .filter(({ cancelled_at }) => cancelled_at === null)
+    .map(({ id }) => id);
 
-  for (const row of rows) {
-    const slot = slotsById.get(row.slot_id) ?? {
-      id: row.slot_id,
+  const castingBySlotId = new Map<number, MySlot["casting"]>();
+
+  if (activeSlotIds.length > 0) {
+    const { data, error } = await supabase
+      .from("slot_castings")
+      .select(
+        "slot_id, role_name_raw, actor_name_raw, actor_id, assignment_id, role_order",
+      )
+      .in("slot_id", activeSlotIds)
+      .order("role_order")
+      .order("assignment_id");
+
+    if (error) throw error;
+
+    const rows = data as {
+      slot_id: number;
+      role_name_raw: string;
+      actor_name_raw: string;
+      actor_id: number | null;
+    }[];
+
+    for (const row of rows) {
+      const casting = castingBySlotId.get(row.slot_id) ?? [];
+
+      casting.push({
+        role: row.role_name_raw,
+        actor: row.actor_name_raw,
+        actorId: row.actor_id,
+      });
+      castingBySlotId.set(row.slot_id, casting);
+    }
+  }
+
+  const slots: MySlot[] = [];
+
+  for (const row of slotRows) {
+    const cancelled = row.cancelled_at !== null;
+    const casting = castingBySlotId.get(row.id);
+
+    // 취소되지 않은 회차는 이전처럼 캐스팅이 있는 것만 보여 준다
+    if (!cancelled && !casting) continue;
+
+    slots.push({
+      id: row.id,
       showId: row.show_id,
       showName: "",
       date: row.date,
       time: row.time.slice(0, 5),
-      casting: [],
-    };
-
-    slot.casting.push({
-      role: row.role_name_raw,
-      actor: row.actor_name_raw,
-      actorId: row.actor_id,
+      cancelled,
+      casting: casting ?? [],
     });
-    slotsById.set(row.slot_id, slot);
   }
 
-  const slots = [...slotsById.values()];
   const showNameById = await getShowNames([
     ...new Set(slots.map(({ showId }) => showId)),
   ]);

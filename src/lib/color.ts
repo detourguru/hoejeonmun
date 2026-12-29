@@ -1,4 +1,7 @@
 export const SLOT_COLOR = "border border-border bg-sub text-text";
+// 취소된 회차는 회색 점선 테두리와 취소선으로 구분한다
+export const CANCELLED_SLOT_COLOR =
+  "border border-dashed border-border bg-sub text-text-muted line-through";
 
 const COLORS = [
   "bg-tone-1 text-tone-1-fg",

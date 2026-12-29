@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 
 import { MyScheduleCalendar } from "@/components/mypage/my-schedule-calendar";
 import { MySlotCard } from "@/components/mypage/my-slot-card";
-import { SLOT_COLOR } from "@/lib/color";
 import {
   getCalendarCells,
   getMonthRange,
@@ -10,6 +9,7 @@ import {
   parseMonth,
   toMonth,
 } from "@/lib/date";
+import { toMyCalendarSlot } from "@/lib/my-slot-calendar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyEvents, getMySlots } from "@/service/mypage";
 import { getCalendarShareOwner } from "@/service/share";
@@ -63,14 +63,7 @@ export default async function Page({ params, searchParams }: Props) {
         initialView={view}
         cells={getCalendarCells(monthDate)}
         myEvents={events}
-        mySlots={slots.map((slot) => ({
-          id: slot.id,
-          date: slot.date,
-          time: slot.time,
-          showId: slot.showId,
-          label: slot.showName,
-          colorClass: SLOT_COLOR,
-        }))}
+        mySlots={slots.map(toMyCalendarSlot)}
         myPanels={Object.fromEntries(
           slots.map((slot) => [
             slot.id,

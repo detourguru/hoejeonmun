@@ -80,6 +80,8 @@ export type CalendarSlot = {
   filterKeys?: string[];
   // 한 회차에 즐겨찾기한 배우가 여럿이면 배우별로 칸을 나눠서 보여준다
   chips?: CalendarSlotChip[];
+  // 취소된 회차는 겹침 판정에서 뺀다
+  cancelled?: boolean;
 };
 
 export type ParsedPerformance = {
